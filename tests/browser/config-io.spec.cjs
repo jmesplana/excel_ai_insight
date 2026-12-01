@@ -43,17 +43,29 @@ test('exported configuration reimports onto another file and warns about missing
   // Start over with a file that lacks type_of_feedback.
   await page.reload();
   await page.locator('#start-analyzing-btn').click();
+  await page.locator('#mode-card-jev').click();
   await page.locator('#config-next-btn').click();
   await page.locator('#file').setInputFiles({name:'other.csv',mimeType:'text/csv',
     buffer:Buffer.from('Feedback,country\nBonjour,DRC\n')});
   await page.locator('#upload-form button[type=submit]').click();
   await page.locator('#preview-next-btn').click();
 
+  // Switching modes keeps Jev's question card in the DOM.
+  await expect(page.locator('.jev-question-container')).toBeVisible();
+  await page.locator('#jev-configure-back-btn').click();
+  await page.locator('#preview-back-btn').click();
+  await page.locator('#upload-back-btn').click();
+  await page.locator('#mode-card-analysis').click();
+  await page.locator('#config-next-btn').click();
+  await page.locator('#upload-form button[type=submit]').click();
+  await page.locator('#preview-next-btn').click();
+  await expect(page.locator('.jev-question-container')).toBeHidden();
+
   await page.locator('#import-config-input').setInputFiles(saved);
   await expect(page.locator('#analyze-message')).toContainText('Imported 2 column analyses');
   await expect(page.locator('#analyze-message')).toContainText('type_of_feedback');
   await expect(page.locator('#general-instructions')).toHaveValue('Respond in French only.');
-  await expect(page.locator('.column-selection-container')).toHaveCount(2);
+  await expect(page.locator('#column-configs > .column-selection-container')).toHaveCount(2);
   // The matching column is selected; the missing one is simply not added.
   await expect(page.locator('select[name="column"]').first()).toHaveValue('Feedback');
   await expect(page.locator('.additional-column select')).toHaveCount(0);
@@ -66,7 +78,20 @@ test('exported configuration reimports onto another file and warns about missing
   await page.locator('#import-config-input').setInputFiles(
     {name:'junk.json',mimeType:'application/json',buffer:Buffer.from('{"hello":1}')});
   await expect(page.locator('#analyze-message')).toContainText('not an Aidstack');
-  await expect(page.locator('.column-selection-container')).toHaveCount(2);
+  await expect(page.locator('#column-configs > .column-selection-container')).toHaveCount(2);
+
+  // Test Run should submit only the imported AI Analysis cards.
+  let submittedConfigs;
+  await page.route('**/analyze_batch', route => {
+    const {configs, rows} = route.request().postDataJSON();
+    submittedConfigs = configs.map(config => config.outputColumnName);
+    return route.fulfill({json: {errors: 0, results: rows.map(({rowIndex}) => ({
+      rowIndex, values: {feedback_code: 'A', feedback_dimension: 'B'}
+    }))}});
+  });
+  await page.locator('#test-run-btn').click();
+  await expect(page.locator('.test-run-preview-panel')).toBeVisible();
+  expect(submittedConfigs).toEqual(['feedback_code', 'feedback_dimension']);
 
   if(errors.length) throw Error(errors.join('; '));
 });

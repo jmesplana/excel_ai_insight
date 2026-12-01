@@ -1190,7 +1190,7 @@ function addColumnConfig(preset = null) {
     
     const removeConfigBtn = configCard.querySelector('.remove-config-btn');
     removeConfigBtn.addEventListener('click', function() {
-        if (document.querySelectorAll('.column-selection-container').length > 1) {
+        if (document.querySelectorAll('#column-configs > .column-selection-container').length > 1) {
             disposeTooltips(configCard);
             configCard.remove();
         } else {
@@ -1301,7 +1301,7 @@ function addAdditionalColumn(configCard) {
 
 /* Read every column-analysis card off the page, in display order. */
 function readColumnConfigs() {
-    return Array.from(document.querySelectorAll('.column-selection-container')).map(config => {
+    return Array.from(document.querySelectorAll('#column-configs > .column-selection-container')).map(config => {
         const mainColumn = config.querySelector('select[name="column"]').value;
         const additionalColumns = Array.from(config.querySelectorAll('.additional-column select'))
             .map(select => select.value)
@@ -1487,7 +1487,7 @@ function useCategoriesInPrompt() {
         .join(', ');
         
     // Find an empty config or create a new one
-    const configs = document.querySelectorAll('.column-selection-container');
+    const configs = document.querySelectorAll('#column-configs > .column-selection-container');
     let targetConfig = null;
     
     // Find an empty config to use
@@ -1501,8 +1501,7 @@ function useCategoriesInPrompt() {
     
     // If no empty config found, create a new one
     if (!targetConfig) {
-        addColumnConfig();
-        targetConfig = document.querySelector('.column-selection-container:last-child');
+        targetConfig = addColumnConfig();
     }
     
     // Set the same column as was used for pattern detection
