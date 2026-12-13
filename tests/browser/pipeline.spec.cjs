@@ -124,7 +124,7 @@ test('guided setup and editor stay usable on narrow screens',async({page})=>{
 test('full DRC workflow loads with one click and shows a compact summary',async({page})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/pipeline');await page.locator('#preset-select').selectOption('drc-ebola-framework');
- await expect(page.locator('#selected-workflow-name')).toContainText('DRC');
+ await expect(page.locator('#selected-workflow-name')).toHaveText('DRC Ebola framework');
  await expect(page.locator('#workflow-editor')).not.toBeVisible();
  await expect(page.locator('#workflow-outline .outline-step')).toHaveCount(8);
  await page.locator('#edit-workflow').click();
@@ -234,7 +234,7 @@ test('DRC translates a source row once before coding its distinct messages',asyn
  const calls=[];
  await page.route('**/api/pipeline/step',route=>{
    const {node,record}=route.request().postDataJSON();
-   calls.push({id:node.id,record});
+   calls.push({id:node.id,record,provider:node.provider});
    if(node.id==='translate-feedback')return route.fulfill({json:{status:'ok',items:[{source_translation_en:record.Feedback===source?translation:'Bravo.'}]}});
    if(node.id==='extract-messages' && record.Feedback==='Bravo.')return route.fulfill({json:{status:'ok',items:[
      {feedback_excerpt:'Bravo.',translation_en:'Bravo.',type_of_feedback:'Appréciations'}]}});
@@ -244,7 +244,7 @@ test('DRC translates a source row once before coding its distinct messages',asyn
    return route.fulfill({json:{status:'review',reason:'Stop at codebook selection for this test.'}});
  });
  await page.goto('/pipeline');await page.locator('#preset-select').selectOption('drc-ebola-framework');
- await expect(page.locator('#selected-workflow-name')).toContainText('DRC');
+ await expect(page.locator('#selected-workflow-name')).toHaveText('DRC Ebola framework');
  await page.locator('#to-files').click();
  await page.locator('#source-file').setInputFiles({name:'feedback.csv',mimeType:'text/csv',buffer:Buffer.from('ID,Feedback\n1,'+source+'\n2,Bravo.\n')});
  await page.locator('#start-run').click();
@@ -252,6 +252,7 @@ test('DRC translates a source row once before coding its distinct messages',asyn
  expect(calls.map(c=>c.id)).toEqual(['translate-feedback','translate-feedback','extract-messages','extract-messages','codebook-1','codebook-1','codebook-1']);
  expect(calls[0].record).toEqual({Feedback:source});
  expect(calls[2].record).toEqual({Feedback:source,source_translation_en:translation});
+ expect(calls.slice(4).map(c=>c.provider)).toEqual(['decision','decision','decision']);
  expect(calls.slice(4).map(c=>c.record.Feedback)).toEqual([source,source,'Bravo.']);
  expect(calls.slice(4).map(c=>[c.record.translation_en,c.record.type_of_feedback])).toEqual([
    ['Thank you.','Appréciations'],['Where is the centre?','Questions'],['Bravo.','Appréciations']]);
@@ -269,7 +270,7 @@ test('a flagged DRC translation still receives an English excerpt and codebook p
    return route.fulfill({json:{status:'ok',items:[{[node.fields[0].name]:node.fields[0].name==='feedback_sector_suggested'?'RCCE/CEA':node.fields[0].name==='feedback_action'?'Document and monitor trend':'New'}]}});
  });
  await page.goto('/pipeline');await page.locator('#preset-select').selectOption('drc-ebola-framework');
- await expect(page.locator('#selected-workflow-name')).toContainText('DRC');
+ await expect(page.locator('#selected-workflow-name')).toHaveText('DRC Ebola framework');
  await page.locator('#to-files').click();
  await page.locator('#source-file').setInputFiles({name:'test.csv',mimeType:'text/csv',buffer:Buffer.from('ID,Feedback\n1,Tondimi maso bolobi\n')});
  await page.locator('#start-run').click();
@@ -282,6 +283,38 @@ test('a flagged DRC translation still receives an English excerpt and codebook p
  await expect(page.locator('#run-counts')).toContainText('1 review');
  await expect(page.locator('#results')).toContainText('[Needs Review] | We agree with what you said.');
  await expect(page.locator('#results')).toContainText('[Needs Review] | Observations sur la réponse');
+});
+
+test('completed and filtered CSVs use reporting order for selected feedback columns', async ({page}) => {
+ const fields = [
+   'source_translation_en', 'feedback_excerpt', 'translation_en', 'type_of_feedback',
+   'feedback_category', 'feedback_sous_code', 'feedback_code', 'feedback_path',
+   'feedback_path_1', 'feedback_path_2', 'feedback_sensitivity', 'feedback_criticality',
+   'feedback_status', 'feedback_action', 'feedback_sector', 'feedback_sector_suggested', 'feedback_sentiment'
+ ];
+ const config = require('../../presets/drc-ebola-framework.pipeline.json');
+ const values = Object.fromEntries(fields.map(key => [key, key+' value']));
+ const recovery = {format:'aidstack-pipeline-run', version:1, runId:'csv-order', nextId:2, skipped:0,
+   source:{filename:'messages.xlsx', count:1, columns:['ID','Feedback']}, master:{rows:[],review:[],logs:[]}, config,
+   work:[{node:config.nodes.length,status:'ok',history:[],values:{...values,ID:1,Feedback:'Merci',_record_key:'row1',_feedback_id:1}}]};
+ await page.goto('/pipeline');
+ await page.locator('#run-file').setInputFiles({name:'saved.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(recovery))});
+ await expect(page.locator('#notice')).toContainText('Run restored');
+ await page.getByText('Choose download columns', {exact:true}).click();
+ await page.locator('#export-format').selectOption('csv');
+ for (const filtered of [false,true]) {
+   if (filtered) await page.locator('#export-columns input[value="feedback_path"]').uncheck();
+   const selected = fields.filter(key => !filtered || key !== 'feedback_path');
+   const download = page.waitForEvent('download');
+   await page.locator(filtered ? '#download-filtered' : '#download-results').click();
+   const file = await download;
+   const chunks = [];
+   for await (const chunk of await file.createReadStream()) chunks.push(chunk);
+   const [headers, row] = Buffer.concat(chunks).toString('utf8').trim().split('\r\n').map(line => line.split(','));
+   expect(headers.slice(0, selected.length+2)).toEqual(['ID','Feedback',...selected]);
+   expect(row.slice(0, selected.length+2)).toEqual(['1','Merci',...selected.map(key => values[key])]);
+   if (filtered) expect(headers.at(-1)).toBe('Pipeline status');
+ }
 });
 
 test('completed sheet includes all 40000 accepted messages beyond the preview', async ({page}) => {

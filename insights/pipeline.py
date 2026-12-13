@@ -10,7 +10,8 @@ from .errors import AnalysisOutputError
 from .pipeline_errors import provider_failure
 
 bp = Blueprint('pipeline', __name__)
-PROVIDERS = ('openai', 'azure', 'ollama', 'jev', 'laya')
+TYPED_PROVIDERS = ('jev', 'laya', 'decision')
+PROVIDERS = ('openai', 'azure', 'ollama', *TYPED_PROVIDERS)
 KINDS = ('extract', 'analyze', 'classify', 'split', 'validate', 'lookup')
 MAX_GUIDANCE = 50000
 # Generic second look for extraction reviews. A workflow can replace it with a step's `recheck`, or disable it with "".
@@ -38,7 +39,7 @@ def validate_node(node):
         require(type(node.get('maxOutputTokens', 4096)) is int and 64 <= node.get('maxOutputTokens', 4096) <= 32768, 'Output token limit must be between 64 and 32768.')
         require(node.get('responseMode', 'schema') in ('schema', 'json'), 'Choose schema or JSON response mode.')
         if kind != 'classify':
-            require(node['provider'] not in ('jev', 'laya'), 'Jev and Laya support classification; use a text model for extraction or analysis.')
+            require(node['provider'] not in TYPED_PROVIDERS, 'Choose a text model for extraction or analysis.')
         fields = node.get('fields')
         require(isinstance(fields, list) and 1 <= len(fields) <= 30, 'AI steps need 1–30 output fields.')
         require(names([f.get('name') if isinstance(f, dict) else None for f in fields]), 'Output names must be unique, nonempty and cannot start with _.')
@@ -72,7 +73,7 @@ def validate_node(node):
                     require(match not in seen, 'Duplicate branch conditions.')
                     seen.add(match)
             require(bool(fields[0].get('options') or node.get('sourceBranches') or node.get('branches')), 'Classification needs allowed values or branches.')
-            if node['provider'] in ('jev', 'laya'):
+            if node['provider'] in TYPED_PROVIDERS:
                 from jev_provider import build_question
                 choices = [fields[0].get('options', [])] + [b['options'] for key in ('sourceBranches', 'branches') for b in node.get(key, [])]
                 for options in choices:
@@ -323,24 +324,32 @@ def execute_step(node, full_record, credentials, context='', note=''):
         match = next((entry for entry in node['table'] if all(record[k] == v for k, v in entry['when'].items())), None)
         require(match is not None, 'No configured lookup matches this record.')
         return {'status': 'ok', 'items': [{node['output']: match['value']}]}
-    if node['provider'] in ('jev', 'laya'):
+    if node['provider'] not in ('jev', 'laya'):
+        for key in node.get('contextColumns', []):
+            if key in full_record:
+                record[key] = full_record[key]
+    if node['provider'] in TYPED_PROVIDERS:
         from jev_provider import resolve_config
         from .jev import classify
         from .jev_workflow import evaluate_row
         field = resolved_fields(node, record)[0]
         settings = {**credentials, 'classificationProvider': node['provider']}
         if node.get('model'):
-            settings['jevModel' if node['provider'] == 'jev' else 'layaModel'] = node['model']
+            settings[node['provider'] + 'Model'] = node['model']
         config = resolve_config(settings)
         question = {'outputColumnName': field['name'], 'questionType': 'choice', 'instructions': node['instructions'], 'options': field['options'], 'review': {'minConfidence': node.get('minConfidence', .6)}}
         # Imported codebook instructions reference record.* and decisions.*.
-        context = {'record': record, 'decisions': record}
-        records, calls = evaluate_row(context, [question], [], lambda state, questions: classify(state, questions, config=config, details=True))
+        state = {'record': record, 'decisions': {k: record[k] for k in node['inputs']}}
+        if node['provider'] == 'decision':
+            if context and node.get('useContext', True):
+                state['workflowContext'] = context
+            if note:
+                state['reviewerNote'] = note
+            if node.get('systemNotes'):
+                question['instructions'] += '\n' + node['systemNotes']
+        records, calls = evaluate_row(state, [question], [], lambda state, questions: classify(state, questions, config=config, details=True))
         result = records[field['name']]
         return {'status': result['status'], 'reason': result.get('reason'), 'items': [{field['name']: result['value']}], 'model': config['model'], 'audit': records}
-    for key in node.get('contextColumns', []):
-        if key in full_record:
-            record[key] = full_record[key]
     return llm_step(node, record, credentials, context, note)
 
 

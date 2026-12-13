@@ -21,7 +21,7 @@ def classify(state, questions, *, config, **kwargs):
     if config.get('provider') == 'laya':
         from laya_provider import ask as ask_laya
         return ask_laya(state, questions, config=config, **kwargs)
-    return ask(state, questions, api_key=config['api_key'], model=config['model'], **kwargs)
+    return ask(state, questions, provider=config.get('provider', 'jev'), api_key=config['api_key'], model=config['model'], **kwargs)
 
 
 @bp.route('/test_jev_connection', methods=['POST'])
@@ -41,10 +41,10 @@ def test_jev_connection():
             timeout=20,
         )
     except JevError as e:
-        status = 401 if "Invalid Jev API key" in str(e) else 400
+        status = 401 if str(e).startswith("Invalid ") and "API key" in str(e) else 400
         return jsonify({"ok": False, "error": public_error(e)}), status
 
-    return jsonify({"ok": True, "provider": "Laya" if config.get("provider") == "laya" else "Jev", "model": config["model"]})
+    return jsonify({"ok": True, "provider": {"laya": "Laya", "decision": "Azure AI Foundry"}.get(config.get("provider"), "Jev"), "model": config["model"]})
 
 @bp.route('/validate_jev_config', methods=['POST'])
 def validate_jev_config():

@@ -22,6 +22,36 @@ def completion(value, finish='stop'):
 
 
 class PipelineTests(unittest.TestCase):
+    def test_decision_step_uses_azure_key_and_previous_path(self):
+        from jev_provider import DECISION_URL
+        with self.client.get('/api/pipeline/presets/drc-ebola-framework') as template:
+            workflow = template.get_json()
+        self.assertTrue(all(n['provider'] == 'decision' for n in workflow['nodes'] if n['type'] == 'classify'))
+        node = next(n for n in workflow['nodes'] if n['name'] == 'feedback_sentiment')
+        record = {'feedback_excerpt': 'Merci.', 'type_of_feedback': 'Appréciations', 'translation_en': 'Thanks.',
+                  'Feedback': 'Merci.', 'feedback_path': 'Appreciation', 'unselected': 'private'}
+        def answer(url, *, headers, json, timeout):
+            self.assertEqual(url, DECISION_URL)
+            self.assertEqual(headers['Authorization'], 'Bearer azure-test')
+            self.assertEqual(json['model'], 'Decision-1.1')
+            self.assertEqual(json['state']['decisions']['feedback_path'], 'Appreciation')
+            self.assertNotIn('unselected', json['state']['record'])
+            self.assertEqual(json['state']['workflowContext'], workflow['context'])
+            choices = json['questions']['q0']['criteria']
+            response = MagicMock(status_code=200)
+            response.json.return_value = {'model': 'microsoft-decision-1.1', 'answers': {'q0': {
+                'type': 'choice', 'choice': 'positive', 'confidence': .12,
+                'probabilities': {key: .28 if key == 'positive' else .18 for key in choices}}}}
+            return response
+        with patch.dict(os.environ, {'AZURE_OPENAI_API_KEY': 'azure-test'}), patch('jev_provider.requests.post', side_effect=answer):
+            result = self.client.post('/api/pipeline/step', json={
+                'node': node, 'record': record, 'context': workflow['context'],
+                'credentials': {'jevApiKey': 'wrong-provider', 'azureEndpoint': 'https://untrusted.invalid'}
+            }).get_json()
+        self.assertEqual(result['status'], 'ok', result.get('reason'))
+        self.assertEqual(result['items'], [{'feedback_sentiment': 'Positive'}])
+        self.assertEqual(result['audit']['feedback_sentiment']['confidence'], .12)
+
     def test_drc_translation_review_rereads_original_without_previous_gloss(self):
         with self.client.get('/api/pipeline/presets/drc-ebola-framework') as template:
             node = template.get_json()['nodes'][0]
@@ -275,6 +305,7 @@ class PipelineTests(unittest.TestCase):
     def test_drc_action_review_reconsiders_operational_consequence(self):
         with self.client.get('/api/pipeline/presets/drc-ebola-framework') as template:
             node = next(n for n in template.get_json()['nodes'] if n['name'] == 'feedback_action')
+        node['provider'] = 'azure'  # Exercise the text-model variant of this preset step.
         record = {'feedback_excerpt': 'Kama una cikia ile utapata dawa',
                   'type_of_feedback': 'Observations, perceptions ou croyances',
                   'translation_en': 'If you hear that, you will get medicine.',
@@ -297,9 +328,13 @@ class PipelineTests(unittest.TestCase):
     def test_no_code_path_rechecks_even_if_model_said_ok_and_keeps_uncertain_candidate_in_review(self):
         with self.client.get('/api/pipeline/presets/drc-ebola-framework') as template:
             node = next(n for n in template.get_json()['nodes'] if n['name'] == 'feedback_path')
+        node['provider'] = 'azure'  # Exercise the text-model variant of this preset step.
         record = {'feedback_excerpt': 'Tondimi maso bolobi', 'translation_en': 'We accepted what you said.',
                   'type_of_feedback': 'Appréciations'}
-        no_code = node['reviewValues'][0]
+        no_code = 'None of the available paths'
+        node.update(fallbackOption=no_code, reviewValues=[no_code])
+        for branch in node['sourceBranches']:
+            branch['options'].append(no_code)
         path = 'Appréciation concernant la réponse > Appréciation concernant la réponse > Appréciations des informations reçues'
         for candidate in (path, None):
             with self.subTest(candidate=candidate):
@@ -321,6 +356,7 @@ class PipelineTests(unittest.TestCase):
     def test_drc_path_receives_translation_and_rechecks_within_assigned_type(self):
         with self.client.get('/api/pipeline/presets/drc-ebola-framework') as template:
             node = next(n for n in template.get_json()['nodes'] if n['name'] == 'feedback_path')
+        node['provider'] = 'azure'  # Exercise the text-model variant of this preset step.
         for excerpt, gloss, kind, path in [
             ('Maladie Yangon kombo nayango nini', 'What is this disease called?', 'Questions',
              'Questions sur la maladie > Autres > Autres questions sur la maladie'),
@@ -389,6 +425,7 @@ class PipelineTests(unittest.TestCase):
             if step['type'] in ('analyze','extract','classify'):
                 self.assertTrue(step.get('useContext', True), step['name'])
         node = next(step for step in workflow['nodes'] if step['name'] == 'feedback_sector_suggested')
+        node['provider'] = 'azure'  # Exercise the text-model variant of this preset step.
         record = {'Feedback':'Merci. Na mateya. Na bino', 'feedback_excerpt':'Merci.', 'translation_en':'Thanks.',
                   'type_of_feedback':'Appréciations', 'feedback_path':'Appreciation', 'Langue':'lingala', 'Location':'private'}
         client = MagicMock()

@@ -1,7 +1,7 @@
 import {savePipeline, loadPipeline, hasSavedPipeline} from './pipeline-checkpoint.js';
 import {ScreenWakeLock} from './screen-wake-lock.js';
 import {ProgressTimer, formatDuration} from './progress-timer.js';
-import {defaultWorkflow, defaultNode, portableConfig, importWorkflow, requiredInputs, outputs, seedRun, activeStep, nextWorkIndex, applyResult, retryEntry, reviewCell, exportedRow, scheduleRateRetry, digest, needsLegacyUpgrade, upgradeLegacyWorkflow, locateEntry, rewindCursor, reviewerFields, acceptReviewerAnswer, NOTE_LIMIT, sourceSiblings, discardEntries, restoreEntry} from './pipeline-core.js?v=5';
+import {defaultWorkflow, defaultNode, portableConfig, importWorkflow, requiredInputs, outputs, resultColumns, seedRun, activeStep, nextWorkIndex, applyResult, retryEntry, reviewCell, exportedRow, scheduleRateRetry, digest, needsLegacyUpgrade, upgradeLegacyWorkflow, locateEntry, rewindCursor, reviewerFields, acceptReviewerAnswer, NOTE_LIMIT, sourceSiblings, discardEntries, restoreEntry} from './pipeline-core.js?v=5';
 import {readSheet, readMaster} from './pipeline-workbook.js?v=4';
 import {classifierFetch} from './classifier-transport.js';
 import {initProviderSettings} from './provider-settings.js';
@@ -12,10 +12,10 @@ const lines = value => value.split('\n').map(v => v.trim()).filter(Boolean);
 const option = (value, selected, label = value) => `<option value="${esc(value)}"${value === selected ? ' selected' : ''}>${esc(label)}</option>`;
 let config = defaultWorkflow(), source = null, sourceIdentity = null, sourceWorkbook = null, master = {rows: [], review: [], logs: []}, masterWorkbook = null, run = null, running = false, starting = false, stopRequested = false;
 let sourceToken = 0, masterToken = 0;
-let stage = 'workflow', expandedNode = 0, preset = '', presetToken = 0, presets = [];
+let stage = 'workflow', expandedNode = 0, preset = '', presetToken = 0, loadingPresetToken = null, presets = [];
 const DEFAULT_PRESET = 'drc-feedback-messages', LEGACY_PRESET = 'drc-ebola-framework';
 const friendly = value => String(value || '').replaceAll('_', ' ');
-const providerName = value => ({azure:'Azure',openai:'OpenAI',jev:'Jev',laya:'Laya',ollama:'Ollama'})[value] || 'No AI';
+const providerName = value => ({azure:'Azure',openai:'OpenAI',jev:'Jev',decision:'Decision-1.1 · Azure',laya:'Laya',ollama:'Ollama'})[value] || 'No AI';
 const jsonDownload = (data, name) => {
     const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:'application/json'}));
     const a = document.createElement('a'); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -56,17 +56,18 @@ function renderOverview() {
     });
     $('workflow-outline').innerHTML=groups.map(g=>`<span class="outline-step"><i class="bi bi-${icons[g.type]}" aria-hidden="true"></i>${esc(g.title)}${g.count>1?` <small>(${g.count})</small>`:''}</span>`).concat('<span class="outline-step"><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i>Excel results</span>').join('<span class="outline-arrow" aria-hidden="true">→</span>');
     const providers=[...new Set(config.nodes.filter(n=>n.provider).map(n=>providerName(n.provider)))];
-    $('workflow-output-list').textContent=[...new Set(config.nodes.flatMap(outputs))].join(', ');
+    $('workflow-output-list').textContent=[...new Set(resultColumns(config))].join(', ');
     $('workflow-summary').textContent=`${config.nodes.length} configured step${config.nodes.length===1?'':'s'}${providers.length?' · '+providers.join(', '):' · No AI connection needed'}. Original IDs and source references are kept automatically.`;
     const fromPreset=presets.some(p=>p.id===preset);
     $('preset-select').value=fromPreset?preset:'';
     $('preset-description').textContent=fromPreset?presets.find(p=>p.id===preset).description:'Choose a preset to replace the current workflow.';
     $('preset-choice').classList.toggle('selected',fromPreset);
     $('import-config').classList.toggle('selected',preset==='imported');
-    $('to-files').disabled=!config.nodes.length || running || starting;
 }
 function refreshFileActions() {
-    const ready=Boolean(source?.rows?.length && master && config.nodes.length && !running && !starting);
+    const workflowReady = config.nodes.length && !running && !starting && loadingPresetToken !== presetToken;
+    $('to-files').disabled = !workflowReady;
+    const ready=Boolean(source?.rows?.length && master && workflowReady);
     $('test-run').disabled=!ready;$('start-run').disabled=!ready;
     $('test-run').textContent=`Test ${$('test-limit').value || 3} rows`;
 }
@@ -85,10 +86,20 @@ async function loadPresetList() {
 async function choosePreset(key) {
     if(!key)return;
     const token=++presetToken;
-    const loaded=await fetchPreset(key);if(token!==presetToken)return;
-    config=portableConfig(loaded);
-    preset=key;expandedNode=0;renderNodes();showEditor(false);notice('');
-    if(source)renderSource();
+    loadingPresetToken = token;
+    refreshFileActions();
+    try {
+        const loaded=await fetchPreset(key);if(token!==presetToken)return;
+        config=portableConfig(loaded);
+        preset=key;expandedNode=0;renderNodes();showEditor(false);notice('');
+        if(source)renderSource();
+    } finally {
+        if (loadingPresetToken === token) {
+            loadingPresetToken = null;
+            renderOverview();
+            refreshFileActions();
+        }
+    }
 }
 // Workflows saved before version 2 get the explicit settings their DRC steps used to receive implicitly.
 async function upgradeIfLegacy(cfg) {
@@ -150,7 +161,7 @@ async function saveCheckpoint(index, replace, newlyProcessed = 0) {
         renderCheckpoint();
     }
 }
-const ADVANCED = ['contextColumns', 'sourceBranches', 'branches', 'minConfidence', 'responseMode', 'table', 'rules', 'reviewValues', 'interpretFirst', 'valuesBeforeStatus', 'recheckWithReason', 'fallbackOption', 'tentativeOnReview'];
+const ADVANCED = ['blankColumns', 'contextColumns', 'sourceBranches', 'branches', 'minConfidence', 'responseMode', 'table', 'rules', 'reviewValues', 'interpretFirst', 'valuesBeforeStatus', 'recheckWithReason', 'fallbackOption', 'tentativeOnReview'];
 function advanced(n) {
     const keys = ADVANCED;
     return Object.fromEntries(keys.filter(k => n[k] !== undefined).map(k => [k,n[k]]));
@@ -163,17 +174,17 @@ function renderNodes() {
         return `<article class="pipeline-node" data-index="${i}"><div class="node-top"><button type="button" class="node-toggle" data-action="toggle" aria-expanded="${expandedNode===i}" aria-controls="node-body-${i}"><span class="node-number">${i+1}</span><span class="node-label"><strong>${esc(friendly(n.name))}</strong><small>${esc(providerName(n.provider))}${n.model?' · '+esc(n.model):''} · ${outputs(n).length} output${outputs(n).length===1?'':'s'}</small></span><i class="bi bi-chevron-${expandedNode===i?'up':'down'} node-chevron" aria-hidden="true"></i></button><div class="node-actions"><button class="btn btn-outline-secondary" data-action="up" aria-label="Move step ${i+1} up" ${!i?'disabled':''}>↑</button><button class="btn btn-outline-secondary" data-action="down" aria-label="Move step ${i+1} down" ${i===config.nodes.length-1?'disabled':''}>↓</button><button class="btn btn-outline-danger" data-action="remove" aria-label="Remove step ${i+1}">×</button></div></div><div class="node-body" id="node-body-${i}" ${expandedNode===i?'':'hidden'}>
 <label class="form-label small" for="node-name-${i}">Step name</label><input id="node-name-${i}" data-key="name" class="form-control mb-2" value="${esc(n.name)}">
 <label class="form-label small" for="node-inputs-${i}">Input columns (one per line)</label><textarea id="node-inputs-${i}" data-key="inputs" class="form-control mb-2" rows="2">${esc(n.inputs.join('\n'))}</textarea>
-${ai ? `<div class="row g-2 mb-2"><div class="col-sm-5"><label class="form-label small" for="node-provider-${i}">Provider</label><select id="node-provider-${i}" data-key="provider" class="form-select">${(n.type==='classify'?['azure','openai','jev','laya','ollama']:['azure','openai','ollama']).map(p=>option(p,n.provider,({azure:'Azure AI Foundry',openai:'OpenAI',jev:'Jev',laya:'Laya · local',ollama:'Ollama · local'})[p])).join('')}</select></div><div class="col-sm-7"><label class="form-label small" for="node-model-${i}">Model / Azure deployment</label><input id="node-model-${i}" data-key="model" class="form-control" value="${esc(n.model)}" placeholder="Use this provider’s connection settings"></div></div><label class="form-label small" for="node-instructions-${i}">Instructions</label><textarea id="node-instructions-${i}" data-key="instructions" class="form-control mb-2" rows="4">${esc(n.instructions)}</textarea>
+${ai ? `<div class="row g-2 mb-2"><div class="col-sm-5"><label class="form-label small" for="node-provider-${i}">Provider</label><select id="node-provider-${i}" data-key="provider" class="form-select">${(n.type==='classify'?['azure','openai','jev','decision','laya','ollama']:['azure','openai','ollama']).map(p=>option(p,n.provider,({azure:'Azure AI Foundry',openai:'OpenAI',jev:'Jev',decision:'Decision-1.1 · Azure',laya:'Laya · local',ollama:'Ollama · local'})[p])).join('')}</select></div><div class="col-sm-7"><label class="form-label small" for="node-model-${i}">Model / Azure deployment</label><input id="node-model-${i}" data-key="model" class="form-control" value="${esc(n.model)}" placeholder="Use this provider’s connection settings"></div></div><label class="form-label small" for="node-instructions-${i}">Instructions</label><textarea id="node-instructions-${i}" data-key="instructions" class="form-control mb-2" rows="4">${esc(n.instructions)}</textarea>
 <div class="fields">${n.fields.map((f,j)=>fieldHTML(f,i,j)).join('')}</div>${n.type!=='classify'?'<button class="btn btn-link btn-sm px-0" data-action="field">+ Add output field</button>':''}
 <div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="node-context-${i}" data-flag="useContext" ${n.useContext===false?'':'checked'}><label class="form-check-label small" for="node-context-${i}">Use workflow context &amp; language notes</label></div>
-<div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="node-skip-${i}" data-flag="allowSkip" ${n.allowSkip?'checked':''}><label class="form-check-label small" for="node-skip-${i}">Let the model skip text that is not language (random typing). Skipped records can be restored. Not used by Jev or Laya.</label></div>
+<div class="form-check mb-2"><input class="form-check-input" type="checkbox" id="node-skip-${i}" data-flag="allowSkip" ${n.allowSkip?'checked':''}><label class="form-check-label small" for="node-skip-${i}">Let the model skip text that is not language (random typing). Skipped records can be restored. Applies to text models.</label></div>
 <details class="subtle-details"><summary>Model guidance</summary><label class="form-label small d-block mt-2" for="node-notes-${i}">Step guidance (added to the system instructions)</label><textarea id="node-notes-${i}" data-key="systemNotes" class="form-control mb-2" rows="4">${esc(n.systemNotes || '')}</textarea><label class="form-label small" for="node-recheck-${i}">Second look when the model asks for review (leave blank for none${n.type==='extract'?'; blank uses the built-in extraction recheck':''})</label><textarea id="node-recheck-${i}" data-key="recheck" class="form-control mb-2" rows="3">${esc(n.recheck ?? '')}</textarea></details>
 <details class="subtle-details"><summary>Response length</summary><label class="form-label small d-block mt-2" for="node-tokens-${i}">Maximum output tokens</label><input id="node-tokens-${i}" data-key="maxOutputTokens" class="form-control mb-2" type="number" min="64" max="32768" value="${n.maxOutputTokens || 4096}"></details>`:''}
 ${n.type==='extract'?`<div class="row g-2"><div class="col-sm-6"><label class="form-label small" for="node-verbatim-input-${i}">Original text input</label><input id="node-verbatim-input-${i}" data-key="verbatimInput" class="form-control" value="${esc(n.verbatimInput)}"></div><div class="col-sm-6"><label class="form-label small" for="node-verbatim-field-${i}">Verbatim excerpt output</label><input id="node-verbatim-field-${i}" data-key="verbatimField" class="form-control" value="${esc(n.verbatimField)}"></div></div><p class="small text-muted mt-2">${config.nodes[i+1]?.pairedSourceStep === n.id ? 'Keeps each source row intact with aligned types and excerpts until the file-wide split.' : 'Returns paired objects and expands them into rows automatically.'} Every excerpt is checked against the original text.</p>`:''}
 ${n.type==='split'?`<label class="form-label small" for="node-delimiter-${i}">Exact separator</label><input id="node-delimiter-${i}" data-key="delimiter" class="form-control" value="${esc(n.delimiter)}"><p class="small text-muted mt-2">All selected columns must have equal item counts. Repeated items are kept. Mismatches go to review.</p>`:''}
 ${n.type==='lookup'?`<label class="form-label small" for="node-output-${i}">Output column</label><input id="node-output-${i}" data-key="output" class="form-control" value="${esc(n.output)}">`:''}
 ${n.type==='validate'?'<p class="small text-muted">Every input must be nonempty. Add allowed-value rules below if needed.</p>':''}
-<details class="mt-2"><summary class="small">${n.type==='lookup'?'Lookup table':n.type==='validate'?'Allowed-value rules':'Advanced rules & response format'} (JSON)</summary><p class="small text-muted mt-2">${n.type==='lookup'?'table: [{"when": {"input": "value"}, "value": "mapped result"}]':n.type==='validate'?'rules: [{"column": "category", "allowed": ["A", "B"]}]':'contextColumns lists optional columns supplied to text models as background. Branches and option descriptions are preserved on import. minConfidence applies only to Jev/Laya. Set responseMode to "json" for models without strict schema support; outputs are still validated. reviewValues lists labels that must go to human review. interpretFirst asks for a plain-meaning sentence before deciding; valuesBeforeStatus asks for the answer before the review decision; fallbackOption is a “no code fits” label that always goes to review; tentativeOnReview lets later steps continue tentatively when this step is flagged.'}</p><textarea class="form-control advanced-json" aria-label="Advanced rules for step ${i+1}" rows="5">${esc(JSON.stringify(advanced(n),null,2))}</textarea></details></div></article>`;
+<details class="mt-2"><summary class="small">${n.type==='lookup'?'Lookup table':n.type==='validate'?'Allowed-value rules':'Advanced rules & response format'} (JSON)</summary><p class="small text-muted mt-2">${n.type==='lookup'?'table: [{"when": {"input": "value"}, "value": "mapped result"}]':n.type==='validate'?'rules: [{"column": "category", "allowed": ["A", "B"]}]':'contextColumns lists optional columns supplied to text models and Decision-1.1 as background. Branches and option descriptions are preserved on import. minConfidence applies to Jev, Decision-1.1 and Laya. Set responseMode to "json" for models without strict schema support; outputs are still validated. reviewValues lists labels that must go to human review. interpretFirst asks for a plain-meaning sentence before deciding; valuesBeforeStatus asks for the answer before the review decision; fallbackOption is a “no code fits” label that always goes to review; tentativeOnReview lets later steps continue tentatively when this step is flagged.'}</p><textarea class="form-control advanced-json" aria-label="Advanced rules for step ${i+1}" rows="5">${esc(JSON.stringify(advanced(n),null,2))}</textarea></details></div></article>`;
     }).join('');
     renderMappings();renderOverview();refreshFileActions();
 }
@@ -296,6 +307,7 @@ $('clear-master').onclick=()=>{masterToken++;masterWorkbook=null;master={rows:[]
 function credentials(provider) {
     const value=id=>$(id)?.value.trim() || '';
     if(provider==='azure') return {apiKey:value('modal-azure-api-key'),azureEndpoint:value('modal-azure-endpoint'),azureDeployment:value('modal-azure-deployment'),azureApiVersion:value('modal-azure-api-version')};
+    if(provider==='decision') return {decisionApiKey:value('modal-decision-api-key'),decisionModel:value('modal-decision-model')};
     if(provider==='jev') return {jevApiKey:value('modal-jev-api-key'),jevModel:value('modal-jev-model')};
     if(provider==='laya') return {layaApiKey:value('modal-laya-api-key'),layaEndpoint:value('modal-laya-endpoint'),layaModel:value('modal-laya-model')};
     if(provider==='ollama') return {ollamaEndpoint:value('modal-ollama-endpoint'),ollamaModel:value('modal-ollama-model')};
@@ -318,7 +330,7 @@ async function callStep(node, values) {
             : {status:'ok',items};
     }
     if(node.provider!=='laya') {
-        if (['azure','openai','ollama'].includes(node.provider)) {
+        if (['azure','openai','ollama','decision'].includes(node.provider)) {
             for (const key of node.contextColumns || []) if (Object.hasOwn(values,key)) record[key] = values[key];
         }
         return post('/api/pipeline/step',{node,record,credentials:credentials(node.provider),context:run?.config.context || '',note:values._reviewer_note || ''});
@@ -354,7 +366,7 @@ function lock(locked) {
     $('pause-run').disabled=!locked;refreshFileActions();
 }
 async function begin(test) {
-    if(running || starting) return;
+    if(running || starting || loadingPresetToken === presetToken) return;
     starting=true;lock(true);
     try {
     if(!source?.rows || !source.rows.length) throw new Error('Load a populated source file first.');
@@ -483,7 +495,7 @@ $('pause-run').onclick=()=>{stopRequested=true;$('run-status').textContent='Paus
 $('resume-run').onclick=safe(()=>continueRun());
 $('apply-run-settings').onclick=safe(async()=>{
     const updated=portableConfig(readEditor());
-    if(updated.nodes.length!==run.config.nodes.length || updated.nodes.some((n,i)=>n.id!==run.config.nodes[i].id || n.type!==run.config.nodes[i].type || n.pairedSourceStep!==run.config.nodes[i].pairedSourceStep || JSON.stringify(n.inputs)!==JSON.stringify(run.config.nodes[i].inputs) || JSON.stringify(outputs(n))!==JSON.stringify(outputs(run.config.nodes[i])))) throw new Error('Keep the same step order, types, inputs and output names when updating an existing run. Start a new run for structural changes.');
+    if(JSON.stringify(resultColumns(updated))!==JSON.stringify(resultColumns(run.config)) || updated.nodes.length!==run.config.nodes.length || updated.nodes.some((n,i)=>n.id!==run.config.nodes[i].id || n.type!==run.config.nodes[i].type || n.pairedSourceStep!==run.config.nodes[i].pairedSourceStep || JSON.stringify(n.inputs)!==JSON.stringify(run.config.nodes[i].inputs) || JSON.stringify(outputs(n))!==JSON.stringify(outputs(run.config.nodes[i])))) throw new Error('Keep the same step order, types, inputs and output names when updating an existing run. Start a new run for structural changes.');
     await post('/api/pipeline/validate',{nodes:updated.nodes});
     run.revisions ||= [];run.revisions.push({at:new Date().toISOString(),config:run.config});
     for(const entry of run.work) if(entry.status!=='ok')entry.history.push({status:'settings_updated',at:new Date().toISOString(),revision:run.revisions.length});
@@ -576,7 +588,7 @@ let exportRun, exporting = false;
 function configureExport() {
     if (!run || exportRun === run) return;
     exportRun = run;
-    const fields = run.config.nodes.flatMap(outputs);
+    const fields = resultColumns(run.config);
     const source = run.source.columns || Object.keys(JSON.parse(run.work[0]?.values._original_record || '{}'));
     const columns = [...new Set([...source, ...fields])];
     $('export-columns').innerHTML = columns.map(key =>
@@ -584,6 +596,18 @@ function configureExport() {
 }
 function selectedColumns() {
     return [...$('export-columns').querySelectorAll('input:checked')].map(input => input.value);
+}
+const feedbackCsvOrder = [
+    'source_translation_en', 'feedback_excerpt', 'translation_en', 'type_of_feedback',
+    'feedback_category', 'feedback_sous_code', 'feedback_code', 'feedback_path',
+    'feedback_path_1', 'feedback_path_2', 'feedback_sensitivity', 'feedback_criticality',
+    'feedback_status', 'feedback_action', 'feedback_sector', 'feedback_sector_suggested',
+    'feedback_sentiment',
+];
+function orderCsvColumns(selected) {
+    const ordered = feedbackCsvOrder.filter(key => selected.includes(key));
+    let next = 0;
+    return selected.map(key => feedbackCsvOrder.includes(key) ? ordered[next++] : key);
 }
 function matchesResultFilter(entry, filter) {
     return filter === 'all' || entry.status === filter || (filter === 'review' && entry.status === 'error');
@@ -598,12 +622,13 @@ $('export-columns').onchange = updateDownloadButtons;
 $('download-results').onclick = safe(() => downloadResults(false));
 $('download-filtered').onclick = safe(() => downloadResults(true));
 async function downloadResults(filtered) {
-    const selected = selectedColumns();
+    const format = $('export-format').value;
+    const checked = selectedColumns();
+    const selected = format === 'csv' ? orderCsvColumns(checked) : checked;
     if (!run || !selected.length || exporting) return;
     const filter = filtered ? $('result-filter').value : 'ok';
     const records = run.work.filter(e => matchesResultFilter(e, filter));
     if (!records.length) return;
-    const format = $('export-format').value;
     const suffix = filtered ? {all:'all_records', ok:'accepted', review:'needs_review'}[filter] || filter : 'completed';
     const filename = (run.test ? 'test_' : run.work.some(e => e.status === 'pending') ? 'partial_' : '') +
         run.source.filename.replace(/\.[^.]+$/, '') + '_' + suffix + '.' + format;
@@ -688,7 +713,7 @@ function renderRun() {
         const e=entries[i];
         if(matchesResultFilter(e, filter)) visible.push({e,i});
     }
-    const expected=run?[...new Set(run.config.nodes.flatMap(outputs))]:[];
+    const expected=run?[...new Set(resultColumns(run.config))]:[];
     const sourceColumns=run?.source.columns || Object.keys(entries[0]?.values || {}).filter(k=>!k.startsWith('_'));
     const cols=$('all-result-columns').checked?[...new Set([...expected,...sourceColumns])]:expected.filter((column,i)=>i<4 || stoppedColumns.has(column));
     const shown=expected.filter(k=>cols.includes(k)).length;

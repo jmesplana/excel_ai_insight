@@ -91,10 +91,12 @@
 </section>
 <section class="tab-pane fade" id="settings-classify" role="tabpanel" aria-labelledby="settings-tab-classify">
 <h6>Classify rows against your codebook</h6>
-<p class="small text-muted">Both providers use the same questions, staged workflow and exports.</p>
+<p class="small text-muted">All three providers use the same questions, staged workflow and exports.</p>
 <div class="d-flex flex-wrap gap-2 mb-4">
 <input type="radio" class="btn-check" name="classification-provider" id="classifier-jev" value="jev" checked>
 <label class="btn btn-outline-primary" for="classifier-jev">Jev · cloud</label>
+<input type="radio" class="btn-check" name="classification-provider" id="classifier-decision" value="decision">
+<label class="btn btn-outline-primary" for="classifier-decision">Decision-1.1 · Azure</label>
 <input type="radio" class="btn-check" name="classification-provider" id="classifier-laya" value="laya" >
 <label class="btn btn-outline-primary" for="classifier-laya">Laya · local</label>
 </div>
@@ -110,6 +112,13 @@
 <label for="modal-jev-model" class="form-label">Jev model</label>
 <input id="modal-jev-model" class="form-control" type="text" placeholder="jev-latest" autocomplete="off" >
 </div>
+</div>
+<div data-classifier-panel="decision" hidden>
+<p class="small text-muted">Uses the ifrcuaigrantwriter-oai Foundry resource. Leave the key blank to use the server’s AZURE_OPENAI_API_KEY.</p>
+<label for="modal-decision-api-key" class="form-label">Azure resource key</label>
+<input id="modal-decision-api-key" class="form-control mb-3" type="password" autocomplete="off">
+<label for="modal-decision-model" class="form-label">Decision deployment</label>
+<input id="modal-decision-model" class="form-control mb-3" placeholder="Decision-1.1">
 </div>
 <div data-classifier-panel="laya" hidden>
 <p class="small">Start locally: <code id="laya-start-command" class="text-break">npm run laya -- --origin YOUR_WEBSITE_URL</code></p>

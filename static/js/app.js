@@ -760,7 +760,7 @@ function applyModePanels(step) {
         const intro = document.getElementById('config-intro-alert');
         if (intro && !isClean) {
             intro.innerHTML = isJev
-                ? '<i class="bi bi-info-circle"></i> Pick <strong>Classification (Jev / Laya)</strong> below, then define your result columns and their option lists on the <strong>Configure Analysis</strong> step. Choose <strong>Jev or Laya</strong> in <strong>API Settings → Classification</strong>.'
+                ? '<i class="bi bi-info-circle"></i> Pick <strong>Classification</strong> below, then define your result columns and their option lists on the <strong>Configure Analysis</strong> step. Choose <strong>Jev, Decision-1.1 or Laya</strong> in <strong>API Settings → Classification</strong>.'
                 : '<i class="bi bi-info-circle"></i> Before starting your analysis, configure general instructions that will apply to all analyzed columns. Configure OpenAI or Azure in the <strong>API Settings</strong> button in the top navigation bar, unless your server already provides credentials.';
         }
         const title = document.getElementById('config-card-title');
@@ -1971,13 +1971,14 @@ function parseJevInstructions(text) {
 function jevAdvanced() {
     return JSON.parse(document.getElementById('jev-workflow-json').value || '{}');
 }
-function classifierDocument() {
-    const c = getJevConfig();
-    const model = c.classificationProvider === 'laya' ? c.layaModel : (jevAdvanced().model || c.jevModel);
-    return {provider: c.classificationProvider, ...(model ? {model} : {})};
-}
 function currentJevDocument() {
-    return serializeJevConfig({...jevAdvanced(), classifier: classifierDocument(), sourceColumns: readJevSourceColumns(),
+    const settings = getJevConfig();
+    const provider = settings.classificationProvider;
+    const advanced = jevAdvanced();
+    const model = provider === 'jev' ? (advanced.model || settings.jevModel) : settings[provider + 'Model'];
+    if (provider === 'decision') delete advanced.model; // The deployment belongs to the classifier profile.
+    const classifier = {provider, ...(model ? {model} : {})};
+    return serializeJevConfig({...advanced, classifier, sourceColumns: readJevSourceColumns(),
         includeConfidence: document.getElementById('jev-include-confidence').checked,
         sheetName: document.getElementById('sheet-select').value, questions: readJevQuestions()});
 }
@@ -1988,14 +1989,7 @@ function exportJevConfig() {
         showAlert('jev-message', 'Nothing to export yet — configure at least one result column first.', 'warning');
         return;
     }
-    const doc = serializeJevConfig({
-        ...jevAdvanced(),
-        classifier: classifierDocument(),
-        sourceColumns: readJevSourceColumns(),
-        includeConfidence: document.getElementById('jev-include-confidence')?.checked,
-        sheetName: document.getElementById('sheet-select').value,
-        questions
-    });
+    const doc = currentJevDocument();
     const url = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
@@ -2027,7 +2021,7 @@ async function importJevConfig(event) {
 function applyImportedJevConfig(imported) {
     if (imported.classifier) {
         const c = imported.classifier;
-        if (!['jev', 'laya'].includes(c.provider)) throw new Error('Unknown classifier.');
+        if (!['jev', 'laya', 'decision'].includes(c.provider)) throw new Error('Unknown classifier.');
         document.getElementById(`classifier-${c.provider}`).checked = true;
         if (c.model) document.getElementById(`modal-${c.provider}-model`).value = c.model;
         syncProviderUI();
@@ -2088,7 +2082,7 @@ async function runJevClassification(isTestRun = false) {
             rows: sheet.data.slice(0, count), totalRows: sheet.data.length,
             ...(isTestRun ? {sourceRows: sheet.data} : {}),
             classifier: {classificationProvider: providerConfig.classificationProvider,
-                ...(providerConfig.classificationProvider === 'laya' ? {layaEndpoint: providerConfig.layaEndpoint, layaModel: providerConfig.layaModel} : {jevModel: providerConfig.jevModel})},
+                ...(providerConfig.classificationProvider === 'laya' ? {layaEndpoint: providerConfig.layaEndpoint, layaModel: providerConfig.layaModel} : {[providerConfig.classificationProvider + 'Model']: config.classifier.model})},
             config, isTestRun, cursor: 0, results: [], audit: [], running: false, stopped: false};
         await checkpoint('start', activeJevRun);
         activeJevRun.savedCursor = 0;
@@ -2113,9 +2107,8 @@ async function continueJevRun(retryFailed = false) {
     if (!run || run.running) return;
     run.running = true; run.stopped = false;
     const classifier = run.classifier || {classificationProvider: 'jev'};
-    const credentials = classifier.classificationProvider === 'laya'
-        ? {layaApiKey: document.getElementById('modal-laya-api-key').value.trim()}
-        : {jevApiKey: document.getElementById('modal-jev-api-key').value.trim()};
+    const provider = classifier.classificationProvider;
+    const credentials = {[provider + 'ApiKey']: document.getElementById('modal-' + provider + '-api-key').value.trim()};
     const pending = retryFailed ? run.audit.flatMap((a, i) => Object.values(a.decisions || {}).some(d => ['error', 'blocked'].includes(d.status)) ? [i] : [])
         : Array.from({length: run.rows.length - run.cursor}, (_, i) => run.cursor + i);
     showSpinner(true, retryFailed ? 'Retrying unfinished decisions…' : 'Classifying rows…', true,
@@ -2140,13 +2133,13 @@ async function continueJevRun(retryFailed = false) {
             const {rows, reused} = reuse.plan(indices, retryFailed);
             let result = {results: []};
             if (rows.length) {
-                const response = await classifierFetch('/analyze_batch_jev', {...classifier, ...credentials, ...(classifier.classificationProvider !== 'laya' && run.config.model ? {jevModel: run.config.model} : {}),
+                const response = await classifierFetch('/analyze_batch_jev', {...classifier, ...credentials, ...(classifier.classificationProvider === 'jev' && run.config.model ? {jevModel: run.config.model} : {}),
                     configs: run.config.questions, derived: run.config.derived, execution: run.config.execution,
                     includeConfidence: run.config.includeConfidence, rows});
                 result = await readJson(response);
                 if (!response.ok) throw new Error(result.error || 'Classification failed.');
             }
-            if (classifier.classificationProvider !== 'laya' && !run.config.model) {
+            if (classifier.classificationProvider === 'jev' && !run.config.model) {
                 const model = result.results?.flatMap(r => r.calls || []).find(c => c.model)?.model;
                 if (model) run.config.model = model;
             }

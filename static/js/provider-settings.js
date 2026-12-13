@@ -18,6 +18,8 @@ const fields = {
     'modal-azure-endpoint': AZURE_ENDPOINT_STORAGE_KEY,
     'modal-azure-deployment': AZURE_DEPLOYMENT_STORAGE_KEY,
     'modal-azure-api-version': AZURE_API_VERSION_STORAGE_KEY,
+    'modal-decision-api-key': 'excel_ai_insight_decision_api_key',
+    'modal-decision-model': 'excel_ai_insight_decision_model',
     'modal-jev-api-key': JEV_API_KEY_STORAGE_KEY,
     'modal-jev-model': JEV_MODEL_STORAGE_KEY,
     'modal-ollama-endpoint': 'excel_ai_insight_ollama_endpoint',
@@ -50,6 +52,8 @@ export function hasLocalCredentials() {
 }
 export function getJevConfig() {
     const classificationProvider = selected('classification-provider', CLASSIFIER, 'jev');
+    if (classificationProvider === 'decision') return {classificationProvider,
+        decisionApiKey: field('modal-decision-api-key'), decisionModel: field('modal-decision-model') || 'Decision-1.1'};
     if (classificationProvider === 'laya') return {classificationProvider,
         layaEndpoint: field('modal-laya-endpoint'), layaModel: field('modal-laya-model') || 'multilingual',
         layaApiKey: field('modal-laya-api-key')};
@@ -57,13 +61,13 @@ export function getJevConfig() {
 }
 export function hasJevCredentials() {
     const c = getJevConfig();
-    return c.classificationProvider === 'laya' || !!c.jevApiKey;
+    return c.classificationProvider === 'laya' || !!c.decisionApiKey || !!c.jevApiKey;
 }
 export function syncProviderUI() {
     const llm = getLLMConfig().provider, classifier = getJevConfig().classificationProvider;
     document.querySelectorAll('[data-llm-panel]').forEach(el => el.hidden = el.dataset.llmPanel !== llm);
     document.querySelectorAll('[data-classifier-panel]').forEach(el => el.hidden = el.dataset.classifierPanel !== classifier);
-    document.querySelectorAll('[data-classifier-label]').forEach(el => el.textContent = classifier === 'laya' ? 'Laya · local' : 'Jev · cloud');
+    document.querySelectorAll('[data-classifier-label]').forEach(el => el.textContent = ({jev:'Jev · cloud', decision:'Decision-1.1 · Azure', laya:'Laya · local'})[classifier]);
 }
 export function restoreSettings() {
     // The previous shared key belongs to the provider selected when it was saved.

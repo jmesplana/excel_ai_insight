@@ -44,6 +44,8 @@ TYPESAFE_URL = "https://api.typesafe.ai/v1/systemone"
 # "jev-latest" tracks the newest release. Pin an exact version (e.g.
 # "jev-1.13.0") in settings if you tune confidence thresholds against it.
 DEFAULT_JEV_MODEL = "jev-latest"
+DEFAULT_DECISION_MODEL = "Decision-1.1"
+DECISION_URL = "https://ifrcuaigrantwriter-oai.services.ai.azure.com/providers/microsoft/v1/systemone"
 
 # API limits, enforced here so a bad configuration fails with a clear message
 # rather than a 400 from the API halfway through a file.
@@ -92,8 +94,14 @@ def resolve_config(data=None):
     data = data or {}
 
     provider = data.get('classificationProvider') or os.environ.get('CLASSIFICATION_PROVIDER', 'jev')
+    if provider == 'decision':
+        key = _clean(data.get('decisionApiKey')) or server_value('AZURE_OPENAI_API_KEY')
+        if not key:
+            raise JevConfigError('Missing Azure resource key for Decision-1.1. Add it in Settings or set AZURE_OPENAI_API_KEY.')
+        return {'provider': provider, 'api_key': key,
+                'model': _clean(data.get('decisionModel')) or DEFAULT_DECISION_MODEL}
     if provider not in ('jev', 'laya'):
-        raise JevConfigError('Choose Jev or Laya for classification.')
+        raise JevConfigError('Choose Jev, Decision-1.1 or Laya for classification.')
     if provider == 'laya':
         from local_services import local_url
         endpoint = local_url(data.get('layaEndpoint') or os.environ.get('LAYA_BASE_URL')
@@ -291,7 +299,7 @@ _next_request = 0.0
 
 
 def ask(state, questions, *, api_key, model=DEFAULT_JEV_MODEL,
-        timeout=10, session=None, details=False, deadline=None,
+        provider="jev", timeout=10, session=None, details=False, deadline=None,
         requests_per_minute=600, tokens_per_second=100000, max_attempts=3):
     """Bounded transient retries; retain model and usage when details=True."""
     global _next_request
@@ -300,6 +308,8 @@ def ask(state, questions, *, api_key, model=DEFAULT_JEV_MODEL,
     # Conservative byte-based estimate for pacing; actual usage is retained.
     estimated_tokens = len(json.dumps(payload, ensure_ascii=False).encode("utf-8"))
     interval = max(60 / requests_per_minute, estimated_tokens / tokens_per_second)
+    endpoint = DECISION_URL if provider == "decision" else TYPESAFE_URL
+    service = "Azure Decision" if provider == "decision" else "Jev"
     poster = session.post if session is not None else requests.post
     for attempt in range(max_attempts):
         with _pace_lock:
@@ -314,17 +324,17 @@ def ask(state, questions, *, api_key, model=DEFAULT_JEV_MODEL,
             raise JevError("Batch time budget reached. Retry unfinished rows.")
         delay = min(2 ** attempt, 8)
         try:
-            response = poster(TYPESAFE_URL,
+            response = poster(endpoint,
                 headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
                 json=payload, timeout=min(timeout, remaining))
         except (requests.Timeout, requests.ConnectionError):
             if attempt + 1 == max_attempts:
-                raise JevError("Could not reach Jev after retries. Retry unfinished rows.")
+                raise JevError(f"Could not reach {service} after retries. Retry unfinished rows.")
         except requests.RequestException:
-            raise JevError("Could not reach Jev.")
+            raise JevError(f"Could not reach {service}.")
         else:
             if response.status_code in (401, 403):
-                raise JevError("Invalid Jev API key.")
+                raise JevError(f"Invalid {service} API key.")
             if response.status_code in (429, 500, 502, 503, 504, 529):
                 try:
                     delay = max(delay, float(response.headers.get("Retry-After", 0)))
@@ -335,21 +345,21 @@ def ask(state, questions, *, api_key, model=DEFAULT_JEV_MODEL,
                     except (ValueError, TypeError, OverflowError):
                         pass
                 if attempt + 1 == max_attempts:
-                    raise JevError("Jev is busy or rate limited. Retry unfinished rows.")
+                    raise JevError(f"{service} is busy or rate limited. Retry unfinished rows.")
             elif not response.ok:
                 # Do not echo provider-controlled bodies which can contain input.
-                raise JevError(f"Jev rejected the request (HTTP {response.status_code}).")
+                raise JevError(f"{service} rejected the request (HTTP {response.status_code}).")
             else:
                 try:
                     body = response.json()
                 except ValueError:
-                    raise JevError("Jev returned a response that was not JSON.")
+                    raise JevError(f"{service} returned a response that was not JSON.")
                 if not isinstance(body, dict) or not isinstance(body.get("answers"), dict):
-                    raise JevError("Jev response did not contain answers.")
+                    raise JevError(f"{service} response did not contain answers.")
                 if set(body["answers"]) != set(questions):
-                    raise JevError("Jev response has missing or unexpected answers.")
+                    raise JevError(f"{service} response has missing or unexpected answers.")
                 return body if details else body["answers"]
         if time.monotonic() + delay + 1 >= deadline:
             raise JevError("Retry delay exceeds batch time budget. Retry unfinished rows later.")
         time.sleep(delay)
-    raise JevError("Jev request failed.")
+    raise JevError(f"{service} request failed.")

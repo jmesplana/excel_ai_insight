@@ -121,7 +121,7 @@ export function orderedJevOutputs(config) {
 export function validateReportConfig(config, columns) {
     if (config.classifier !== undefined) {
         const c = config.classifier;
-        if (!c || typeof c !== 'object' || Array.isArray(c) || !['jev', 'laya'].includes(c.provider)
+        if (!c || typeof c !== 'object' || Array.isArray(c) || !['jev', 'laya', 'decision'].includes(c.provider)
             || Object.keys(c).some(k => !['provider', 'model'].includes(k))
             || (c.model !== undefined && (typeof c.model !== 'string' || !c.model.trim()))) throw new Error('Invalid classifier configuration. Use provider and model only; keep credentials in Settings.');
         if (c.provider === 'laya' && !['english', 'multilingual', 'typed-decisions'].includes(c.model)) throw new Error('Select a supported Laya checkpoint.');

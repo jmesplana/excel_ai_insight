@@ -1,8 +1,8 @@
 /** Portable workflow format and pure runner transitions. Credentials never enter a run. */
 export const FORMAT = 'aidstack-insights-pipeline';
 export const TYPES = ['extract', 'analyze', 'classify', 'split', 'validate', 'lookup'];
-export const PROVIDERS = ['openai', 'azure', 'ollama', 'jev', 'laya'];
-const NODE_KEYS = ['contextColumns', 'id', 'name', 'type', 'inputs', 'provider', 'model', 'instructions', 'fields', 'verbatimField', 'verbatimInput', 'maxOutputTokens', 'responseMode', 'minConfidence', 'questionType', 'sourceBranches', 'branches', 'delimiter', 'pairedSourceStep', 'table', 'output', 'rules', 'reviewValues', 'useContext', 'systemNotes', 'interpretFirst', 'valuesBeforeStatus', 'recheck', 'recheckWithReason', 'fallbackOption', 'tentativeOnReview', 'allowSkip'];
+export const PROVIDERS = ['openai', 'azure', 'ollama', 'jev', 'laya', 'decision'];
+const NODE_KEYS = ['blankColumns', 'contextColumns', 'id', 'name', 'type', 'inputs', 'provider', 'model', 'instructions', 'fields', 'verbatimField', 'verbatimInput', 'maxOutputTokens', 'responseMode', 'minConfidence', 'questionType', 'sourceBranches', 'branches', 'delimiter', 'pairedSourceStep', 'table', 'output', 'rules', 'reviewValues', 'useContext', 'systemNotes', 'interpretFirst', 'valuesBeforeStatus', 'recheck', 'recheckWithReason', 'fallbackOption', 'tentativeOnReview', 'allowSkip'];
 // Workflow-level column roles. They name the columns that tentative-translation review, ID preservation and the
 // classification sheet use, so these features carry no hard-coded column names. Absent roles turn the feature off.
 const ROLE_KEYS = ['sourceTranslation', 'messageTranslation', 'excerpt', 'messageType', 'code', 'category'];
@@ -15,6 +15,8 @@ export const NOTE_LIMIT = 5000;
 const clone = v => structuredClone(v);
 const fail = message => { throw new Error(message); };
 export const outputs = n => n.type === 'split' ? n.inputs : n.type === 'lookup' ? [n.output] : (n.fields || []).map(f => f.name);
+// Blank columns reserve worksheet space for later entry without scheduling a model call.
+export const resultColumns = config => config.nodes.flatMap(n => [...outputs(n), ...(n.blankColumns || [])]);
 export function requiredInputs(nodes) {
     const generated = new Set(), required = new Set();
     for (const n of nodes) { for (const k of n.inputs || []) if (!generated.has(k)) required.add(k); outputs(n).forEach(k => generated.add(k)); }
@@ -33,6 +35,7 @@ export function defaultNode(type = 'analyze') {
 export function defaultWorkflow() { return {format: FORMAT, version: VERSION, name: 'Community feedback intake', idColumn: 'ID', mappings: {}, nodes: [defaultNode('extract')]}; }
 export function portableConfig(raw) {
     if (!raw || raw.format !== FORMAT || ![1, VERSION].includes(raw.version) || !Array.isArray(raw.nodes) || !raw.nodes.length || raw.nodes.length > 100) fail('This is not a supported pipeline configuration (version 1 or 2, 1–100 steps).');
+    if (raw.stepwise !== undefined && typeof raw.stepwise !== 'boolean') fail('stepwise must be true or false.');
     if (raw.context !== undefined && typeof raw.context !== 'string') fail('Workflow context must be text.');
     const roles = raw.roles ?? {};
     if (!roles || typeof roles !== 'object' || Array.isArray(roles) || Object.keys(roles).some(k => ![...ROLE_KEYS, 'tentativeColumns'].includes(k))
@@ -56,6 +59,17 @@ export function portableConfig(raw) {
         if (['extract', 'analyze', 'classify'].includes(n.type) && !PROVIDERS.includes(n.provider)) fail('Choose a supported AI provider.');
         return clone(Object.fromEntries(NODE_KEYS.filter(k => n[k] !== undefined).map(k => [k, n[k]])));
     });
+    const usedColumns = new Set(nodes.flatMap(n => [...n.inputs, ...outputs(n), ...(n.contextColumns || [])]));
+    for (const n of nodes) {
+        if (n.blankColumns === undefined) continue;
+        if (!Array.isArray(n.blankColumns)) fail('Blank columns must be a list of column names.');
+        for (const column of n.blankColumns) {
+            if (typeof column !== 'string' || !column.trim() || column.startsWith('_') ||
+                ['constructor', 'prototype'].includes(column) || usedColumns.has(column))
+                fail('Blank columns must have unique names separate from workflow inputs and outputs.');
+            usedColumns.add(column);
+        }
+    }
     nodes.forEach((n,i) => {
         if (!n.pairedSourceStep) return;
         const before = nodes[i-1];
@@ -63,7 +77,7 @@ export function portableConfig(raw) {
             fail('Keep the paired split directly after its extractor with the same output columns.');
     });
     return {format: FORMAT, version: VERSION, name: String(raw.name || 'Untitled workflow'), ...(raw.description ? {description: String(raw.description)} : {}),
-        ...(raw.context ? {context: raw.context} : {}), ...(Object.keys(roles).length ? {roles: clone(roles)} : {}),
+        ...(raw.stepwise ? {stepwise: true} : {}), ...(raw.context ? {context: raw.context} : {}), ...(Object.keys(roles).length ? {roles: clone(roles)} : {}),
         ...(screening ? {screening: clone(screening)} : {}), idColumn: String(raw.idColumn || ''), mappings: Object.fromEntries(Object.entries(raw.mappings || {}).filter(([k,v]) => typeof v === 'string' && !k.startsWith('_'))), nodes};
 }
 export function importWorkflow(raw) {
@@ -85,7 +99,7 @@ export function importWorkflow(raw) {
             if ((d.type || 'lookup') !== 'lookup') fail('Composite scores are not supported by the pipeline importer.');
             nodes.push({...defaultNode('lookup'), name: d.outputColumnName, inputs: d.inputs, output: d.outputColumnName, table: clone(d.table)});
         }
-        return {config: portableConfig({...defaultWorkflow(), nodes}), notice: 'Codebook imported with branches and lookups. Uncertain records stop for review; JEV confidence thresholds apply only to JEV/Laya. Select Azure/OpenAI on a classification step to change its provider.'};
+        return {config: portableConfig({...defaultWorkflow(), nodes}), notice: 'Codebook imported with branches and lookups. Uncertain records stop for review. Confidence thresholds apply to Jev, Decision-1.1 and Laya. Select Azure/OpenAI on a classification step to change its provider.'};
     }
     fail('Choose a pipeline, AI Analysis, or Choice classification configuration.');
 }
@@ -120,10 +134,12 @@ export function seedRun(config, source, master = {rows: [], review: [], logs: []
     let skipped = 0;
     const work = [];
     const inputs = requiredInputs(config.nodes);
+    const blanks = config.nodes.flatMap(n => n.blankColumns || []);
     for (const row of source.rows) {
         const sourceId = `${source.datasetId}:${source.sheet}:${row.excelRow}`;
         if (known.has(sourceId)) { skipped++; continue; }
         const values = clone(row.values);
+        for (const column of blanks) delete values[column];
         for (const k of inputs) values[k] = row.values[config.mappings[k] || k];
         Object.assign(values, {_source_dataset_id: source.datasetId, _source_filename: source.filename, _source_sheet: source.sheet, _source_row: row.excelRow, _source_record_id: sourceId, _original_id: config.idColumn ? row.values[config.idColumn] : '', _message_number: '1', _record_key: sourceId, _original_record: JSON.stringify(row.values)});
         const skip = config.screening && screenText((config.screening.columns || inputs).map(k => values[k]).filter(v => v != null).join(' '), config.screening);
@@ -137,12 +153,12 @@ export function seedRun(config, source, master = {rows: [], review: [], logs: []
 function assignId(run, entry) {
     if (!entry.values._feedback_id) { if (!Number.isSafeInteger(run.nextId)) fail('Numeric ID limit reached.'); entry.values._feedback_id = run.nextId++; }
 }
-/* Steps before a paired split run phase by phase over the whole file; after it, each record runs to the end.
+/* Stepwise workflows wait for all eligible rows at each step. Other workflows use phases through the paired split.
    For parallel runs, isBusy skips records already in flight (or waiting for a busy local model) and the cursor
    remembers the lowest skipped index, so the runner can rewind to it. A phase ends only when nothing is in flight. */
 export function nextWorkIndex(run, reviewsOnly, cursor, isBusy = () => false, inFlight = 0) {
     const split = run.config.nodes.findIndex(n => n.pairedSourceStep);
-    const lastPhase = split + 1;
+    const lastPhase = run.config.stepwise ? run.config.nodes.length - 1 : split + 1;
     while (cursor.phase <= lastPhase) {
         for (; cursor.index < run.work.length; cursor.index++) {
             const entry = run.work[cursor.index];

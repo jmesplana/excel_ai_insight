@@ -1,4 +1,4 @@
-import {REVIEW_SHEET, LOG_SHEET, AUDIT_SHEET, META, mergeRun, outputs} from './pipeline-core.js?v=4';
+import {REVIEW_SHEET, LOG_SHEET, AUDIT_SHEET, META, mergeRun, resultColumns} from './pipeline-core.js?v=4';
 /** Read physical Excel row numbers before skipping empty rows. */
 export function readSheet(workbook, name, headerRow = 1, xlsx = XLSX) {
     const ws = workbook.Sheets[name];
@@ -57,8 +57,9 @@ export function buildWorkbook(run, xlsx = XLSX) {
         for(let p=0;p<value.length;p+=30000) overflow.push({run_id:run.runId,entry_id:entryId,record_key:record,sheet:name,column:key,part:1+p/30000,value:value.slice(p,p+30000)});
         return [key,`Full value retained in Pipeline overflow (run ${run.runId}, entry ${entryId}).`];
     })));
-    const configuredColumns = run.config.nodes.flatMap(outputs);
-    const sourceColumns = [...new Set(run.work.flatMap(e=>Object.keys(e.values)).filter(k=>!k.startsWith('_')))];
+    const configuredColumns = resultColumns(run.config);
+    const generated = new Set(configuredColumns);
+    const sourceColumns = [...new Set(run.work.flatMap(e=>Object.keys(e.values)).filter(k=>!k.startsWith('_') && !generated.has(k)))];
     const allColumns = [...new Set([...(run.master.columns || []), ...sourceColumns, ...configuredColumns, ...merged.rows.flatMap(Object.keys), ...META])];
     if (wb.Sheets[sheetName]) {
         const ws = wb.Sheets[sheetName];

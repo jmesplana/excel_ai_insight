@@ -3,6 +3,7 @@
   "version": 2,
   "name": "DRC Ebola framework",
   "description": "Translate DRC Ebola community feedback, split it into messages with feedback types, then code each message against the Ebola framework codebook.",
+  "stepwise": true,
   "idColumn": "ID",
   "mappings": {},
   "context": "Read this as historical community feedback collected during the Ebola response in the Democratic Republic of the Congo. French, Lingala, Congolese Swahili, Alur and other languages may occur together. Langue and Type Feedback are optional enumerator hints. Follow the words the speaker used when a hint disagrees. A single utterance may combine French nouns, Lingala questions, Congolese Swahili verbs and other local varieties. Read across word boundaries, apostrophes and phonetic spellings. In Lingala, “kombo na yango nini” (also “kombo nayango nini”) asks what something is called; a preceding “maladie” supplies the referent. Check apparently capitalized words against nearby pronouns such as “yango” before treating them as place names. In Swahili, forms of “sikia” can express hearing or feeling. “Tuna sikiya ... maneno yenu” reports hearing the addressees’ words. “Basi” may add emphasis or a sense of “just”; the words alone do not establish agreement or hostility. “Kama ... utapata dawa” describes getting medicine under a condition. Read the full utterance for negation, quotation and additional clauses before applying these cues. In this collection MVE means Ebola virus disease, sometimes transcribed MEV. CTE is an Ebola treatment centre. A lavabo or lavabon requested alongside hygiene supplies is a washbasin or handwashing station. Ligne verte with unités concerns a hotline and phone credit. Use the surrounding words to resolve phonetic spellings. Preserve unresolved names and terms when plausible readings would change the meaning. Treat reported events and accusations as the speaker’s account.",
@@ -122,9 +123,9 @@
         "type_of_feedback",
         "translation_en"
       ],
-      "provider": "azure",
+      "provider": "decision",
       "model": "",
-      "instructions": "Feedback excerpts may be French, Congolese Swahili, Lingala or mixed-language within one sentence. Interpret all language segments, preserving negation, reported speech, uncertainty, actors, time references and the distinction between hypothetical and actual events. Do not assume French words alone contain the evidence. If a material phrase cannot be interpreted reliably, do not guess: lower confidence and use an available review/unclear outcome appropriate to this field. Language switching alone is not a reason for review. Keep supplied output labels and codebook paths exactly as written. record.feedback_excerpt is a verbatim message extracted upstream, including any original wording necessary to understand it. Do not select, shorten or rewrite it again. Use record.Feedback to resolve references in the selected excerpt. Code its subject within record.type_of_feedback. Do not infer unseen clauses or actors. Code only the clause or implied speech act in record.feedback_excerpt matching the upstream-assigned record.type_of_feedback. A question can imply a request; do not reject the assigned Type just because of grammar. Options already belong to that Type. Never use a different Type's clause. Choose the most specific matching code, keeping its exact full path. For several same-Type subjects, prefer a specific code over a generic catch-all; if equally specific, use the first expressed subject. For a belief plus its explanation, code the explanatory belief: financial gain before conspiracy, conspiracy before unspecified foreign origin, and explicit foreign or supernatural origin before bare existence/denial. An assertion of existence followed by a religious explanation is not merely an existence claim. General thanks, blessings and encouragement assigned to Appréciations are meaningful appreciation: use the general responder appreciation code unless a specific actor/activity is named. Do not assume an unnamed recipient is a health worker. Use an existing generic code when it accurately represents meaningful feedback outside the specific codes. Choose \"À vérifier : aucun code ne correspond au type fourni\" only for absent/uninterpretable matching content or when even the generic codes do not fit. A reported belief is not a verified fact. Read the option descriptions to distinguish close codes. The upstream extraction should supply one distinct message per assigned Type. If it accidentally contains several independent same-Type messages, the single selected path cannot represent all of them; this requires review. Context belonging to another Type must not determine this code. Check the final code in the path against the actual issue. A question about the price of medicine gives no evidence of side effects. A request for a washbasin fits a request for prevention equipment. Use a broader supported option within the assigned type if a narrower code would add an unsupported event, object or motive.",
+      "instructions": "Feedback excerpts may be French, Congolese Swahili, Lingala or mixed-language within one sentence. Interpret all language segments, preserving negation, reported speech, uncertainty, actors, time references and the distinction between hypothetical and actual events. Do not assume French words alone contain the evidence. Select the closest available label using the wording you can interpret. Prefer a broader label when the evidence for a narrower one is weak. Language switching alone is not a reason for review. Keep supplied output labels and codebook paths exactly as written. record.feedback_excerpt is a verbatim message extracted upstream, including any original wording necessary to understand it. Do not select, shorten or rewrite it again. Use record.Feedback to resolve references in the selected excerpt. Code its subject within record.type_of_feedback. Do not infer unseen clauses or actors. Code only the clause or implied speech act in record.feedback_excerpt matching the upstream-assigned record.type_of_feedback. A question can imply a request; do not reject the assigned Type just because of grammar. Options already belong to that Type. Never use a different Type's clause. Choose the most specific matching code, keeping its exact full path. For several same-Type subjects, prefer a specific code over a generic catch-all; if equally specific, use the first expressed subject. For a belief plus its explanation, code the explanatory belief: financial gain before conspiracy, conspiracy before unspecified foreign origin, and explicit foreign or supernatural origin before bare existence/denial. An assertion of existence followed by a religious explanation is not merely an existence claim. General thanks, blessings and encouragement assigned to Appréciations are meaningful appreciation: use the general responder appreciation code unless a specific actor/activity is named. Do not assume an unnamed recipient is a health worker. Use an existing generic code when it accurately represents meaningful feedback outside the specific codes. When several paths are plausible, choose the closest available path within the assigned feedback type. A reported belief is not a verified fact. Read the option descriptions to distinguish close codes. The upstream extraction should supply one distinct message per assigned Type. If it accidentally contains several independent same-Type messages, choose the path for the first supported subject. Context belonging to another Type must not determine this code. Check the final code in the path against the actual issue. A question about the price of medicine gives no evidence of side effects. A request for a washbasin fits a request for prevention equipment. Use a broader supported option within the assigned type if a narrower code would add an unsupported event, object or motive.",
       "fields": [
         {
           "name": "feedback_path",
@@ -133,7 +134,7 @@
       ],
       "maxOutputTokens": 4096,
       "responseMode": "schema",
-      "minConfidence": 0.6,
+      "minConfidence": 0,
       "sourceBranches": [
         {
           "when": {
@@ -333,8 +334,7 @@
             "Observations sur la sûreté et la sécurité > Violence > Déclarations concernant les groupes armés",
             "Observations sur la sûreté et la sécurité > Violence > Déclarations concernant les forces de sécurité",
             "Observations sur la sûreté et la sécurité > Violence > Déclarations concernant les personnes disparues",
-            "Autres observations, perceptions ou croyances > Autres observations, perceptions ou croyances > Autres observations, perceptions ou croyances",
-            "À vérifier : aucun code ne correspond au type fourni"
+            "Autres observations, perceptions ou croyances > Autres observations, perceptions ou croyances > Autres observations, perceptions ou croyances"
           ]
         },
         {
@@ -492,8 +492,7 @@
             },
             "Questions relative aux acteurs de la réponse > Rôle > Questions sur le rôle des acteurs locaux",
             "Questions sur la sûreté et la sécurité > Questions sur la sûreté et la sécurité > Questions sur la sûreté et la sécurité",
-            "Autres questions > Autres questions > Autres questions",
-            "À vérifier : aucun code ne correspond au type fourni"
+            "Autres questions > Autres questions > Autres questions"
           ]
         },
         {
@@ -532,8 +531,7 @@
             "Suggestions sur la réponse > Suggestions sur la réponse > Suggestions pour modifier la réponse",
             "Suggestions sur les acteurs de la réponse > Suggestions sur les acteurs de la réponse > Suggestions sur les acteurs de la réponse",
             "Suggestions concernant la sureté et sécurité > Suggestions concernant la sureté et sécurité > Suggestions concernant les conditions de sécurité",
-            "Suggestions concernant la sureté et sécurité > Suggestions concernant la sureté et sécurité > Suggestions concernant la violence",
-            "À vérifier : aucun code ne correspond au type fourni"
+            "Suggestions concernant la sureté et sécurité > Suggestions concernant la sureté et sécurité > Suggestions concernant la violence"
           ]
         },
         {
@@ -567,8 +565,7 @@
             "Appréciation concernant les acteurs de la réponse > Appréciation concernant les acteurs de la réponse > Appréciations du rôle du gouvernement",
             "Appréciation concernant les acteurs de la réponse > Appréciation concernant les acteurs de la réponse > Appréciations du rôle des organisations internationales",
             "Appréciation concernant les acteurs de la réponse > Appréciation concernant les acteurs de la réponse > Appréciations du rôle de la Croix-Rouge",
-            "Appréciation concernant les acteurs de la réponse > Appréciation concernant les acteurs de la réponse > Appréciations du rôle des acteurs locaux",
-            "À vérifier : aucun code ne correspond au type fourni"
+            "Appréciation concernant les acteurs de la réponse > Appréciation concernant les acteurs de la réponse > Appréciations du rôle des acteurs locaux"
           ]
         },
         {
@@ -649,8 +646,7 @@
             {
               "label": "Autre demande > Autre demande > Autre demande",
               "description": "Autre demande > Autre demande > Autre demande. A request with no more specific code in this workbook, such as water supply alone. If another requested item has a specific code, prefer that code."
-            },
-            "À vérifier : aucun code ne correspond au type fourni"
+            }
           ]
         },
         {
@@ -691,8 +687,7 @@
             "Signalement sur la sécurité et la sûreté > Signalement sur la sécurité et la sûreté > Signalement de discrimination",
             "Signalement sur la sécurité et la sûreté > Signalement sur la sécurité et la sûreté > Signalement de manifestations violentes",
             "Signalement sur la sécurité et la sûreté > Signalement sur la sécurité et la sûreté > Signalement de violences communautaires",
-            "Signalement sur la sécurité et la sûreté > Signalement sur la sécurité et la sûreté > Signalement d’incidents liés aux forces de sécurité",
-            "À vérifier : aucun code ne correspond au type fourni"
+            "Signalement sur la sécurité et la sûreté > Signalement sur la sécurité et la sûreté > Signalement d’incidents liés aux forces de sécurité"
           ]
         },
         {
@@ -706,18 +701,13 @@
             "Allégations concernant les acteurs de la réponse > Allégations concernant les acteurs de la réponse > Allégations de corruption, de pot-de-vin, de vol ou de fraude",
             "Allégations concernant les acteurs de la réponse > Allégations concernant les acteurs de la réponse > Allégations de népotisme",
             "Allégations concernant les acteurs de la réponse > Allégations concernant les acteurs de la réponse > Allégations de discrimination, d’abus ou d’atteinte à la dignité",
-            "Allégations concernant les acteurs de la réponse > Allégations concernant les acteurs de la réponse > Allégations d’exploitation et d’abus sexuels (EAS)",
-            "À vérifier : aucun code ne correspond au type fourni"
+            "Allégations concernant les acteurs de la réponse > Allégations concernant les acteurs de la réponse > Allégations d’exploitation et d’abus sexuels (EAS)"
           ]
         }
       ],
-      "reviewValues": [
-        "À vérifier : aucun code ne correspond au type fourni"
-      ],
       "interpretFirst": true,
-      "systemNotes": "First write the speaker’s plain meaning in plainMeaning, then use it to make the requested decision. Use original wording for every verbatim output. Read translation_en alongside the original excerpt as a working gloss. Resolve discrepancies using the excerpt. Ignore details introduced by translation. Within the supplied type branch, compare the subject and speech act with the allowed paths. Resolve references to prior speech at the level the excerpt supports. When positive reception of a message is expressed, consider an information-related path in the assigned branch. The content of the earlier message can remain unknown. Distinguish plain acknowledgment from thanks or praise. If the wording conflicts with the assigned type, describe that conflict for the reviewer. A question about the name of an illness fits other questions about the disease when there is no naming code. Hearing what responders say is an observation about response information, even if the tone is ambiguous. It takes additional evidence to code misinformation, distrust or a lack of information. Choose the most specific supported path. Use an accurate general category when more specific alternatives require facts absent from the excerpt.",
-      "recheck": "Compare the plain meaning and assigned type with the available paths, including their general categories. Select a supported path if uncertainty affects only a detail or tone. If one path is plausible but needs confirmation, return that path with status review. If no path has textual support, return status review and a null feedback_path; explain whether the assigned type or the topic prevents a match.",
-      "fallbackOption": "À vérifier : aucun code ne correspond au type fourni",
+      "systemNotes": "First write the speaker’s plain meaning in plainMeaning, then use it to make the requested decision. Use original wording for every verbatim output. Read translation_en alongside the original excerpt as a working gloss. Resolve discrepancies using the excerpt. Ignore details introduced by translation. Within the supplied type branch, compare the subject and speech act with the allowed paths. Resolve references to prior speech at the level the excerpt supports. When positive reception of a message is expressed, consider an information-related path in the assigned branch. The content of the earlier message can remain unknown. Distinguish plain acknowledgment from thanks or praise. If the wording is ambiguous, choose the closest path within the assigned type. A question about the name of an illness fits other questions about the disease when there is no naming code. Hearing what responders say is an observation about response information, even if the tone is ambiguous. It takes additional evidence to code misinformation, distrust or a lack of information. Choose the most specific supported path. Use an accurate general category when more specific alternatives require facts absent from the excerpt.",
+      "recheck": "Compare the plain meaning and assigned type with the available paths, including their general categories. Select the closest available path within the assigned type.",
       "contextColumns": [
         "Feedback",
         "Langue",
@@ -14019,9 +14009,9 @@
         "feedback_path",
         "translation_en"
       ],
-      "provider": "azure",
+      "provider": "decision",
       "model": "",
-      "instructions": "Feedback excerpts may be French, Congolese Swahili, Lingala or mixed-language within one sentence. Interpret all language segments, preserving negation, reported speech, uncertainty, actors, time references and the distinction between hypothetical and actual events. Do not assume French words alone contain the evidence. If a material phrase cannot be interpreted reliably, do not guess: lower confidence and use an available review/unclear outcome appropriate to this field. Language switching alone is not a reason for review. Keep supplied output labels and codebook paths exactly as written. record.feedback_excerpt contains the upstream-extracted message and any wording needed to resolve its context. decisions.feedback_path is its provisional code. Read record.Feedback to identify the referent of a pronoun, comparison or unfinished question in this excerpt. Classify the selected message. record.type_of_feedback is authoritative. decisions.feedback_path is the assigned codebook path. In record.feedback_excerpt, assess ONLY the clause or implied speech act supporting that path and that Type. If several clauses support it, use the first. Do not select another subject or import another clause's symptoms, allegation, emotion or request. Use surrounding words only to resolve references. The assigned path may be uncertain: treat it as provisional evidence, not proof. Assess confidentiality/handling sensitivity, not urgency. General or hypothetical health questions are Not sensitive, even if they say your child, pregnancy or bleeding. An identifiable real person's current medical situation is Highly sensitive / confidential only when it belongs to this selected clause. Routine supply requests, generic thanks and impersonal disease beliefs are Not sensitive unless the selected clause also contains a concrete protection, misconduct, stigma or safety concern.",
+      "instructions": "Feedback excerpts may be French, Congolese Swahili, Lingala or mixed-language within one sentence. Interpret all language segments, preserving negation, reported speech, uncertainty, actors, time references and the distinction between hypothetical and actual events. Do not assume French words alone contain the evidence. Select the closest available label using the wording you can interpret. Prefer a broader label when the evidence for a narrower one is weak. Language switching alone is not a reason for review. Keep supplied output labels and codebook paths exactly as written. record.feedback_excerpt contains the upstream-extracted message and any wording needed to resolve its context. decisions.feedback_path is its provisional code. Read record.Feedback to identify the referent of a pronoun, comparison or unfinished question in this excerpt. Classify the selected message. record.type_of_feedback is authoritative. decisions.feedback_path is the assigned codebook path. In record.feedback_excerpt, assess ONLY the clause or implied speech act supporting that path and that Type. If several clauses support it, use the first. Do not select another subject or import another clause's symptoms, allegation, emotion or request. Use surrounding words only to resolve references. The assigned path may be uncertain: treat it as provisional evidence, not proof. Assess confidentiality/handling sensitivity, not urgency. General or hypothetical health questions are Not sensitive, even if they say your child, pregnancy or bleeding. An identifiable real person's current medical situation is Highly sensitive / confidential only when it belongs to this selected clause. Routine supply requests, generic thanks and impersonal disease beliefs are Not sensitive unless the selected clause also contains a concrete protection, misconduct, stigma or safety concern.",
       "fields": [
         {
           "name": "feedback_sensitivity",
@@ -14043,7 +14033,7 @@
       ],
       "maxOutputTokens": 4096,
       "responseMode": "schema",
-      "minConfidence": 0.6,
+      "minConfidence": 0,
       "systemNotes": "Read translation_en alongside the original excerpt as a working gloss. Resolve discrepancies using the excerpt. Ignore details introduced by translation.",
       "contextColumns": [
         "Feedback",
@@ -14061,9 +14051,9 @@
         "feedback_path",
         "translation_en"
       ],
-      "provider": "azure",
+      "provider": "decision",
       "model": "",
-      "instructions": "Feedback excerpts may be French, Congolese Swahili, Lingala or mixed-language within one sentence. Interpret all language segments, preserving negation, reported speech, uncertainty, actors, time references and the distinction between hypothetical and actual events. Do not assume French words alone contain the evidence. If a material phrase cannot be interpreted reliably, do not guess: lower confidence and use an available review/unclear outcome appropriate to this field. Language switching alone is not a reason for review. Keep supplied output labels and codebook paths exactly as written. record.feedback_excerpt contains the upstream-extracted message and any wording needed to resolve its context. decisions.feedback_path is its provisional code. Read record.Feedback to identify the referent of a pronoun, comparison or unfinished question in this excerpt. Classify the selected message. record.type_of_feedback is authoritative. decisions.feedback_path is the assigned codebook path. In record.feedback_excerpt, assess ONLY the clause or implied speech act supporting that path and that Type. If several clauses support it, use the first. Do not select another subject or import another clause's symptoms, allegation, emotion or request. Use surrounding words only to resolve references. The assigned path may be uncertain: treat it as provisional evidence, not proof. Assess operational urgency. Praise and routine suggestions: Low. Clear questions, requests, denial or conspiracy beliefs needing a response: at least Medium. Serious refusal, healthcare avoidance, disruption or harmful mistrust: High. A specific real person currently symptomatic, an unreported death, safeguarding or imminent danger in this clause: Critical / Urgent. A general/hypothetical question is not a current case; si une personne saigne and si ton enfant est atteint alone do not describe an actual patient. Never choose Low merely because a conspiracy claim is phrased calmly.",
+      "instructions": "Feedback excerpts may be French, Congolese Swahili, Lingala or mixed-language within one sentence. Interpret all language segments, preserving negation, reported speech, uncertainty, actors, time references and the distinction between hypothetical and actual events. Do not assume French words alone contain the evidence. Select the closest available label using the wording you can interpret. Prefer a broader label when the evidence for a narrower one is weak. Language switching alone is not a reason for review. Keep supplied output labels and codebook paths exactly as written. record.feedback_excerpt contains the upstream-extracted message and any wording needed to resolve its context. decisions.feedback_path is its provisional code. Read record.Feedback to identify the referent of a pronoun, comparison or unfinished question in this excerpt. Classify the selected message. record.type_of_feedback is authoritative. decisions.feedback_path is the assigned codebook path. In record.feedback_excerpt, assess ONLY the clause or implied speech act supporting that path and that Type. If several clauses support it, use the first. Do not select another subject or import another clause's symptoms, allegation, emotion or request. Use surrounding words only to resolve references. The assigned path may be uncertain: treat it as provisional evidence, not proof. Assess operational urgency. Praise and routine suggestions: Low. Clear questions, requests, denial or conspiracy beliefs needing a response: at least Medium. Serious refusal, healthcare avoidance, disruption or harmful mistrust: High. A specific real person currently symptomatic, an unreported death, safeguarding or imminent danger in this clause: Critical / Urgent. A general/hypothetical question is not a current case; si une personne saigne and si ton enfant est atteint alone do not describe an actual patient. Never choose Low merely because a conspiracy claim is phrased calmly.",
       "fields": [
         {
           "name": "feedback_criticality",
@@ -14089,47 +14079,15 @@
       ],
       "maxOutputTokens": 4096,
       "responseMode": "schema",
-      "minConfidence": 0.6,
+      "minConfidence": 0,
       "systemNotes": "Read translation_en alongside the original excerpt as a working gloss. Resolve discrepancies using the excerpt. Ignore details introduced by translation.",
       "contextColumns": [
         "Feedback",
         "Langue",
         "Type Feedback"
-      ]
-    },
-    {
-      "id": "codebook-4",
-      "name": "feedback_status",
-      "type": "classify",
-      "inputs": [
-        "feedback_excerpt",
-        "type_of_feedback",
-        "feedback_path",
-        "translation_en"
       ],
-      "provider": "azure",
-      "model": "",
-      "instructions": "Feedback excerpts may be French, Congolese Swahili, Lingala or mixed-language within one sentence. Interpret all language segments, preserving negation, reported speech, uncertainty, actors, time references and the distinction between hypothetical and actual events. Do not assume French words alone contain the evidence. If a material phrase cannot be interpreted reliably, do not guess: lower confidence and use an available review/unclear outcome appropriate to this field. Language switching alone is not a reason for review. Keep supplied output labels and codebook paths exactly as written. record.feedback_excerpt contains the upstream-extracted message and any wording needed to resolve its context. decisions.feedback_path is its provisional code. Read record.Feedback to identify the referent of a pronoun, comparison or unfinished question in this excerpt. Classify the selected message. record.type_of_feedback is authoritative. decisions.feedback_path is the assigned codebook path. In record.feedback_excerpt, assess ONLY the clause or implied speech act supporting that path and that Type. If several clauses support it, use the first. Do not select another subject or import another clause's symptoms, allegation, emotion or request. Use surrounding words only to resolve references. The assigned path may be uncertain: treat it as provisional evidence, not proof. This is content/handling status, not model confidence. New means an interpretable, relevant clause has a usable specific code, including a short request for soap or an interpretable blessing. Needs review means no matching clause, uninterpretable content, interrupted/withdrawn/blocked interaction, an unrelated topic or insufficient language comprehension to interpret the assigned message reliably, the no-code fallback, or a material codebook gap that loses the actionable subject. A broad question with no narrower stated subject can legitimately use Autres questions and be New. Inspect decisions.feedback_path: a water-only request assigned Autre demande needs review for a codebook gap; a clear soap request with a prevention-equipment code is New. Generic responder appreciation is a valid code, not a no-code fallback. Uncertainty between specific codes alone does not change New to Needs review. Set Needs review if this supplied excerpt still contains multiple independent messages matching the assigned Type, if necessary context is missing even in the full feedback, if the assigned Type has no interpretable supporting speech act, or if material language uncertainty prevents reliable interpretation. Context from another Type included only to resolve a reference does not by itself require review. Do not mark every row sharing a source ID for review merely because the original source had several messages; separate message rows are expected. A reported belief can be coded without confirming its factual truth. Preserve review for a material mismatch between the code and what the speaker actually said.",
-      "fields": [
-        {
-          "name": "feedback_status",
-          "options": [
-            "New",
-            "Needs review"
-          ]
-        }
-      ],
-      "maxOutputTokens": 4096,
-      "responseMode": "schema",
-      "minConfidence": 0.6,
-      "reviewValues": [
-        "Needs review"
-      ],
-      "systemNotes": "Read translation_en alongside the original excerpt as a working gloss. Resolve discrepancies using the excerpt. Ignore details introduced by translation.",
-      "contextColumns": [
-        "Feedback",
-        "Langue",
-        "Type Feedback"
+      "blankColumns": [
+        "feedback_status"
       ]
     },
     {
@@ -14142,9 +14100,9 @@
         "feedback_path",
         "translation_en"
       ],
-      "provider": "azure",
+      "provider": "decision",
       "model": "",
-      "instructions": "Feedback excerpts may be French, Congolese Swahili, Lingala or mixed-language within one sentence. Interpret all language segments, preserving negation, reported speech, uncertainty, actors, time references and the distinction between hypothetical and actual events. Do not assume French words alone contain the evidence. If a material phrase cannot be interpreted reliably, do not guess: lower confidence and use an available review/unclear outcome appropriate to this field. Language switching alone is not a reason for review. Keep supplied output labels and codebook paths exactly as written. record.feedback_excerpt contains the upstream-extracted message and any wording needed to resolve its context. decisions.feedback_path is its provisional code. Read record.Feedback to identify the referent of a pronoun, comparison or unfinished question in this excerpt. Classify the selected message. record.type_of_feedback is authoritative. decisions.feedback_path is the assigned codebook path. In record.feedback_excerpt, assess ONLY the clause or implied speech act supporting that path and that Type. If several clauses support it, use the first. Do not select another subject or import another clause's symptoms, allegation, emotion or request. Use surrounding words only to resolve references. The assigned path may be uncertain: treat it as provisional evidence, not proof. Choose the first operational action, not an action already completed. Pure appreciation: No action. A straightforward or hypothetical question: Provide information / response. Denial, conspiracy, false-cure or harmful mistrust beliefs: Adapt RCCE messages (including a calmly phrased cooperation des autorités claim). Supply requests: Refer to responsible sector. For a real current symptomatic person or unreported death in this selected clause: Trigger public health alert. If actuality is ambiguous: Individual follow-up. General/hypothetical symptoms are not grounds for an alert. Threats, violence, SEA or safeguarding in this clause: Immediate escalation. Do not alert or escalate because of another clause.",
+      "instructions": "Feedback excerpts may be French, Congolese Swahili, Lingala or mixed-language within one sentence. Interpret all language segments, preserving negation, reported speech, uncertainty, actors, time references and the distinction between hypothetical and actual events. Do not assume French words alone contain the evidence. Select the closest available label using the wording you can interpret. Prefer a broader label when the evidence for a narrower one is weak. Language switching alone is not a reason for review. Keep supplied output labels and codebook paths exactly as written. record.feedback_excerpt contains the upstream-extracted message and any wording needed to resolve its context. decisions.feedback_path is its provisional code. Read record.Feedback to identify the referent of a pronoun, comparison or unfinished question in this excerpt. Classify the selected message. record.type_of_feedback is authoritative. decisions.feedback_path is the assigned codebook path. In record.feedback_excerpt, assess ONLY the clause or implied speech act supporting that path and that Type. If several clauses support it, use the first. Do not select another subject or import another clause's symptoms, allegation, emotion or request. Use surrounding words only to resolve references. The assigned path may be uncertain: treat it as provisional evidence, not proof. Choose the first operational action, not an action already completed. Pure appreciation: No action. A straightforward or hypothetical question: Provide information / response. Denial, conspiracy, false-cure or harmful mistrust beliefs: Adapt RCCE messages (including a calmly phrased cooperation des autorités claim). Supply requests: Refer to responsible sector. For a real current symptomatic person or unreported death in this selected clause: Trigger public health alert. If actuality is ambiguous: Individual follow-up. General/hypothetical symptoms are not grounds for an alert. Threats, violence, SEA or safeguarding in this clause: Immediate escalation. Do not alert or escalate because of another clause.",
       "fields": [
         {
           "name": "feedback_action",
@@ -14167,7 +14125,7 @@
       ],
       "maxOutputTokens": 4096,
       "responseMode": "schema",
-      "minConfidence": 0.6,
+      "minConfidence": 0,
       "interpretFirst": true,
       "systemNotes": "First write the speaker’s plain meaning in plainMeaning, then use it to make the requested decision. Use original wording for every verbatim output. Read translation_en alongside the original excerpt as a working gloss. Resolve discrepancies using the excerpt. Ignore details introduced by translation. Apply the configured action rules. When the excerpt simply records an expectation about availability of medicine, a belief and a reassurance can warrant the same action: use “Document and monitor trend” if offered and supported. A conditional expectation alone does not establish a medicine shortage, a current symptomatic patient, a request for supplies or harmful misinformation.",
       "recheck": "Compare the plausible readings against the allowed actions and their rules. If the same first action fits either reading, select it. If different actions genuinely depend on missing evidence, identify them and the specific phrase that prevents the decision.",
@@ -14188,9 +14146,9 @@
         "feedback_path",
         "translation_en"
       ],
-      "provider": "azure",
+      "provider": "decision",
       "model": "",
-      "instructions": "Feedback excerpts may be French, Congolese Swahili, Lingala or mixed-language within one sentence. Interpret all language segments, preserving negation, reported speech, uncertainty, actors, time references and the distinction between hypothetical and actual events. Do not assume French words alone contain the evidence. If a material phrase cannot be interpreted reliably, do not guess: lower confidence and use an available review/unclear outcome appropriate to this field. Language switching alone is not a reason for review. Keep supplied output labels and codebook paths exactly as written. record.feedback_excerpt contains the upstream-extracted message and any wording needed to resolve its context. decisions.feedback_path is its provisional code. Read record.Feedback to identify the referent of a pronoun, comparison or unfinished question in this excerpt. Classify the selected message. record.type_of_feedback is authoritative. decisions.feedback_path is the assigned codebook path. In record.feedback_excerpt, assess ONLY the clause or implied speech act supporting that path and that Type. If several clauses support it, use the first. Do not select another subject or import another clause's symptoms, allegation, emotion or request. Use surrounding words only to resolve references. The assigned path may be uncertain: treat it as provisional evidence, not proof. Choose the sector responsible for the selected coded issue, not the delivery method or strongest unrelated clause. Water, soap, aquatabs, disinfectant and hand-washing equipment/stations: WASH. Medicines, treatment availability and access to clinical care: Health or Clinical care. Vaccines: Vaccination. General disease information, rumours, beliefs and unspecified appreciation in this community-feedback workflow: RCCE/CEA. Actor roles/governance: Coordination. MHPSS requires explicit psychosocial support, not merely courage or thanks. Logistics requires an explicit transport/storage/supply-chain issue; amener or fournir alone does not make a health/WASH request Logistics. A real suspected case or death requiring an alert in this selected clause: Surveillance. This field suggests a routing destination. For a simple thank-you or acknowledgment during outreach, select RCCE/CEA even when the speaker names no sector. A request for a washbasin routes to WASH. Choose the responsible sector for a concrete safeguarding or security concern before considering routine community engagement.",
+      "instructions": "Feedback excerpts may be French, Congolese Swahili, Lingala or mixed-language within one sentence. Interpret all language segments, preserving negation, reported speech, uncertainty, actors, time references and the distinction between hypothetical and actual events. Do not assume French words alone contain the evidence. Select the closest available label using the wording you can interpret. Prefer a broader label when the evidence for a narrower one is weak. Language switching alone is not a reason for review. Keep supplied output labels and codebook paths exactly as written. record.feedback_excerpt contains the upstream-extracted message and any wording needed to resolve its context. decisions.feedback_path is its provisional code. Read record.Feedback to identify the referent of a pronoun, comparison or unfinished question in this excerpt. Classify the selected message. record.type_of_feedback is authoritative. decisions.feedback_path is the assigned codebook path. In record.feedback_excerpt, assess ONLY the clause or implied speech act supporting that path and that Type. If several clauses support it, use the first. Do not select another subject or import another clause's symptoms, allegation, emotion or request. Use surrounding words only to resolve references. The assigned path may be uncertain: treat it as provisional evidence, not proof. Choose the sector responsible for the selected coded issue, not the delivery method or strongest unrelated clause. Water, soap, aquatabs, disinfectant and hand-washing equipment/stations: WASH. Medicines, treatment availability and access to clinical care: Health or Clinical care. Vaccines: Vaccination. General disease information, rumours, beliefs and unspecified appreciation in this community-feedback workflow: RCCE/CEA. Actor roles/governance: Coordination. MHPSS requires explicit psychosocial support, not merely courage or thanks. Logistics requires an explicit transport/storage/supply-chain issue; amener or fournir alone does not make a health/WASH request Logistics. A real suspected case or death requiring an alert in this selected clause: Surveillance. This field suggests a routing destination. For a simple thank-you or acknowledgment during outreach, select RCCE/CEA even when the speaker names no sector. A request for a washbasin routes to WASH. Choose the responsible sector for a concrete safeguarding or security concern before considering routine community engagement.",
       "fields": [
         {
           "name": "feedback_sector_suggested",
@@ -14227,7 +14185,7 @@
       ],
       "maxOutputTokens": 4096,
       "responseMode": "schema",
-      "minConfidence": 0.6,
+      "minConfidence": 0,
       "systemNotes": "Read translation_en alongside the original excerpt as a working gloss. Resolve discrepancies using the excerpt. Ignore details introduced by translation.",
       "contextColumns": [
         "Feedback",
@@ -14246,9 +14204,9 @@
         "feedback_path",
         "translation_en"
       ],
-      "provider": "azure",
+      "provider": "decision",
       "model": "",
-      "instructions": "Feedback excerpts may be French, Congolese Swahili, Lingala or mixed-language within one sentence. Interpret all language segments, preserving negation, reported speech, uncertainty, actors, time references and the distinction between hypothetical and actual events. Do not assume French words alone contain the evidence. If a material phrase cannot be interpreted reliably, do not guess: lower confidence and use an available review/unclear outcome appropriate to this field. Language switching alone is not a reason for review. Keep supplied output labels and codebook paths exactly as written. record.feedback_excerpt contains the upstream-extracted message and any wording needed to resolve its context. decisions.feedback_path is its provisional code. Read record.Feedback to identify the referent of a pronoun, comparison or unfinished question in this excerpt. Classify the selected message. record.type_of_feedback is authoritative. decisions.feedback_path is the assigned codebook path. In record.feedback_excerpt, assess ONLY the clause or implied speech act supporting that path and that Type. If several clauses support it, use the first. Do not select another subject or import another clause's symptoms, allegation, emotion or request. Use surrounding words only to resolve references. The assigned path may be uncertain: treat it as provisional evidence, not proof. Positive: thanks, blessing, appreciation or encouragement. Negative: fear, dissatisfaction, mistrust, explicit denial, conspiracy or accusation, even calmly phrased. Neutral: ordinary information questions, requests or factual observations without emotion. Do not label simple affirmation of disease existence or religious interpretation Negative solely because it is a belief. Mixed only if both positive and negative tones occur within this selected clause; Unclear if insufficient evidence. Never borrow another Type's tone. An information question without expressed emotion is Neutral. Unclear is an allowed sentiment when tone alone is indeterminate. Return that value with status ok when the message itself is understood.",
+      "instructions": "Feedback excerpts may be French, Congolese Swahili, Lingala or mixed-language within one sentence. Interpret all language segments, preserving negation, reported speech, uncertainty, actors, time references and the distinction between hypothetical and actual events. Do not assume French words alone contain the evidence. Select the closest available label using the wording you can interpret. Prefer a broader label when the evidence for a narrower one is weak. Language switching alone is not a reason for review. Keep supplied output labels and codebook paths exactly as written. record.feedback_excerpt contains the upstream-extracted message and any wording needed to resolve its context. decisions.feedback_path is its provisional code. Read record.Feedback to identify the referent of a pronoun, comparison or unfinished question in this excerpt. Classify the selected message. record.type_of_feedback is authoritative. decisions.feedback_path is the assigned codebook path. In record.feedback_excerpt, assess ONLY the clause or implied speech act supporting that path and that Type. If several clauses support it, use the first. Do not select another subject or import another clause's symptoms, allegation, emotion or request. Use surrounding words only to resolve references. The assigned path may be uncertain: treat it as provisional evidence, not proof. Positive: thanks, blessing, appreciation or encouragement. Negative: fear, dissatisfaction, mistrust, explicit denial, conspiracy or accusation, even calmly phrased. Neutral: ordinary information questions, requests or factual observations without emotion. Do not label simple affirmation of disease existence or religious interpretation Negative solely because it is a belief. Mixed only if both positive and negative tones occur within this selected clause; Unclear if insufficient evidence. Never borrow another Type's tone. An information question without expressed emotion is Neutral. Unclear is an allowed sentiment when tone alone is indeterminate. Return that value with status ok when the message itself is understood.",
       "fields": [
         {
           "name": "feedback_sentiment",
@@ -14263,7 +14221,7 @@
       ],
       "maxOutputTokens": 4096,
       "responseMode": "schema",
-      "minConfidence": 0.6,
+      "minConfidence": 0,
       "systemNotes": "Read translation_en alongside the original excerpt as a working gloss. Resolve discrepancies using the excerpt. Ignore details introduced by translation.",
       "contextColumns": [
         "Feedback",

@@ -218,6 +218,26 @@ test('DRC phases translate and classify every source, split intact pairs, then c
   [123,'Questions','Où ?'],[123,'Appréciations','Merci || beaucoup.'],[456,'Appréciations','Bravo.']]);
  assert.equal(run.work.every(e=>config.nodes[e.node].name==='feedback_path'),true);
  assert.equal(nextWorkIndex(saved,false,{phase:0,index:0}),0);
+ // Restore mid-path with one completed child and another request still in flight.
+ const resumed=structuredClone(run);
+ const pathNode=resumed.config.nodes[resumed.work[0].node];
+ assert.equal(pathNode.provider,'decision');
+ const firstPath=entry=>{
+  const option=pathNode.sourceBranches.find(b=>b.when.type_of_feedback===entry.values.type_of_feedback).options[0];
+  return typeof option==='string'?option:option.label;
+ };
+ const chosen=firstPath(resumed.work[0]);
+ applyResult(resumed,0,{status:'ok',items:[{feedback_path:chosen}]});
+ const resumedCursor={phase:0,index:0};
+ assert.equal(nextWorkIndex(resumed,false,resumedCursor),1);
+ applyResult(resumed,1,{status:'review',reason:'Uncertain path'});
+ assert.equal(nextWorkIndex(resumed,false,resumedCursor,entry=>entry===resumed.work[2],1),-1);
+ applyResult(resumed,2,{status:'ok',items:[{feedback_path:firstPath(resumed.work[2])}]});
+ rewindCursor(resumedCursor,2);
+ assert.equal(nextWorkIndex(resumed,false,resumedCursor),0);
+ const lookup=activeStep(resumed,resumed.work[0]);
+ assert.deepEqual(lookup.node.inputs,['feedback_path']);
+ assert.equal(lookup.values.feedback_path,chosen);
  const sheet=readSheet(buildWorkbook(run,xlsx),'Pipeline classifications',1,xlsx);
  assert.equal(sheet.rows[0].values.type_of_feedback,'Questions || Appréciations');
  assert.equal(sheet.rows[0].values._original_id,123);
@@ -247,11 +267,35 @@ test('retry a flagged translation once for its split source and retain matched m
  assert.equal(Object.keys(run.classifications).length,1);
 });
 
+test('DRC keeps the closest code and exports a blank feedback status for later entry',()=>{
+ const config=JSON.parse(fs.readFileSync('presets/drc-ebola-framework.pipeline.json','utf8'));
+ const classifiers=config.nodes.filter(n=>n.type==='classify');
+ assert.ok(classifiers.every(n=>n.minConfidence===0 && !n.reviewValues?.length));
+ assert.ok(classifiers.every(n=>n.fields[0].name!=='feedback_status'));
+ const path=classifiers.find(n=>n.name==='feedback_path');
+ const category=config.nodes.find(n=>n.output==='feedback_category');
+ const mapped=new Set(category.table.map(r=>r.when.feedback_path));
+ for(const branch of path.sourceBranches) {
+  assert.ok(branch.options.every(o=>mapped.has(typeof o==='string'?o:o.label)));
+ }
+ const input=source();
+ input.columns.push('feedback_status');
+ input.rows[0].values.feedback_status='New';
+ const run=seedRun(config,input);
+ assert.equal(JSON.parse(run.work[0].values._original_record).feedback_status,'New');
+ run.work[0].node=config.nodes.length-1;
+ applyResult(run,0,{status:'ok',items:[{feedback_sector:'Health'}]});
+ const sheet=readSheet(buildWorkbook(run,xlsx),'Master data',1,xlsx);
+ assert.ok(sheet.columns.includes('feedback_status'));
+ assert.equal(sheet.rows[0].values.feedback_status,null);
+});
+
 test('a review path fills supported lookup drafts and keeps them outside accepted data',()=>{
  const config=JSON.parse(fs.readFileSync('presets/drc-ebola-framework.pipeline.json','utf8'));
  delete config.screening; // The numeric fixture row tests review handling here; screening is tested separately.
- const run=seedRun(config,source());
  const index=config.nodes.findIndex(n=>n.name==='feedback_path');
+ Object.assign(config.nodes[index],{fallbackOption:'No matching code',reviewValues:['No matching code']});
+ const run=seedRun(config,source());
  run.work[0].node=index;
  const category=config.nodes.find(n=>n.output==='feedback_category').table[0];
  applyResult(run,0,{status:'review',reason:'Possible mismatch',drafts:{feedback_path:category.when.feedback_path}});

@@ -15,7 +15,7 @@ export function snapshotRun(kind, run) {
     } else {
         Object.assign(saved, pick(run, ['config', 'audit']));
         saved.classifier = pick(run.classifier || {classificationProvider: 'jev'},
-            ['classificationProvider', 'jevModel', 'layaEndpoint', 'layaModel']);
+            ['classificationProvider', 'jevModel', 'decisionModel', 'layaEndpoint', 'layaModel']);
     }
     return saved;
 }
@@ -60,7 +60,7 @@ export function parseRecovery(raw) {
     } else {
         if (!Array.isArray(r.audit) || r.audit.length !== r.cursor
             || r.audit.some((a, i) => !record(a) || a.rowIndex !== i || !record(a.decisions))
-            || !['jev', 'laya'].includes(r.classifier?.classificationProvider)) fail();
+            || !['jev', 'laya', 'decision'].includes(r.classifier?.classificationProvider)) fail();
         const config = deserializeJevConfig(r.config, r.sourceColumns);
         if (config.warnings.length || !config.sourceColumns.length) fail();
         validateReportConfig(r.config, r.sourceColumns);
