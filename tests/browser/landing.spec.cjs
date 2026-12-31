@@ -26,6 +26,15 @@ test('landing stays readable across screen sizes and both entry points open the 
     await expect(page.locator('#landing-page')).toBeHidden();
 });
 
+test('the page offers both products, and the workspace opens without signing in', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('#products h3')).toHaveText(['Workspace', 'Pipeline Studio']);
+    await expect(page.locator('#pipeline-intro a[href="/pipeline"]')).toBeVisible();
+    await page.locator('[data-open-workspace]').click();
+    await expect(page.locator('#step-1')).toBeVisible();
+    await expect(page).toHaveURL(/\/$/);
+});
+
 test('the sample replays and downloads without contacting a server', async ({ page }) => {
     await page.goto('/', { waitUntil: 'networkidle' });
     const requests = [];

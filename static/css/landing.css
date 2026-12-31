@@ -36,8 +36,16 @@
 .check-flag { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 4px; background: #FF6B35; color: #0F172A; font-size: 13px; font-weight: 600; white-space: nowrap; }
 #landing-page .sample-note { padding: 18px 0 6px; font-size: 15px; line-height: 1.6; max-width: 80ch; }
 
-.landing-section { padding: 88px 0 0; }
+.landing-section { padding: 88px 0 0; scroll-margin-top: -40px; }
 #landing-page .section-intro { margin-top: 14px; max-width: 65ch; font-size: 17px; line-height: 1.6; color: var(--muted); }
+.products { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 28px; }
+.products article { display: flex; flex-direction: column; align-items: flex-start; padding: 28px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+#landing-page .products h3 { font-size: 24px; }
+#landing-page .products p { margin-top: 10px; line-height: 1.6; }
+.products dl { width: 100%; margin: 20px 0 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+.products dd + dt { margin-top: 12px; }
+.products .btn { margin-top: auto; }
+
 .tasks { margin-top: 28px; }
 .task { display: grid; grid-template-columns: 1.1fr 1fr; gap: 56px; align-items: center; padding: 26px 0; border-top: 1px solid var(--line); }
 .task p { margin-top: 8px !important; max-width: 58ch; line-height: 1.6; color: var(--muted); }
@@ -78,6 +86,7 @@ body.dark-mode:has(#landing-page:not(.hidden)) { background-color: #0F172A; }
 @media (max-width: 991px) {
     .intro { grid-template-columns: 1fr; gap: 24px; padding: 28px 0 32px; }
     .task { grid-template-columns: 1fr; gap: 18px; }
+    .products { grid-template-columns: 1fr; }
     .pipeline-intro { grid-template-columns: 1fr; gap: 28px; }
     .questions { grid-template-columns: 1fr; gap: 24px; }
     .data-paths { grid-template-columns: 1fr; }

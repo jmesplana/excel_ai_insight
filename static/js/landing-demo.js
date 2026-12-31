@@ -39,3 +39,8 @@ downloadButton.addEventListener('click', () => {
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 });
+
+document.querySelector('[data-open-workspace]').addEventListener('click', () => {
+    document.getElementById('get-started-btn').click();
+    scrollTo(0, 0);
+});

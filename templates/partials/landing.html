@@ -32,8 +32,26 @@
         <p class="landing-small">Made-up comments with prepared answers. This sample calls no AI and uploads nothing. It combines results from two tasks, AI Analysis and Classification.</p>
     </section>
 
+    <section class="landing-section" id="products" aria-labelledby="products-title">
+        <h2 id="products-title">Two ways to work</h2>
+        <div class="products">
+            <article>
+                <h3>Workspace</h3>
+                <p>For one file at a time. Choose a task, set it up, and download your results.</p>
+                <dl><dt>Good for</dt><dd>Trying an idea, or a one-off analysis</dd><dt>Who can use it</dt><dd>Everyone, with no sign-in</dd></dl>
+                <button type="button" class="btn landing-primary" data-open-workspace>Open workspace</button>
+            </article>
+            <article>
+                <h3>Pipeline Studio</h3>
+                <p>For the same work on every new file. Several steps run in order, and flagged records wait for your review.</p>
+                <dl><dt>Good for</dt><dd>Community feedback that arrives regularly</dd><dt>Who can use it</dt><dd>{% if auth_enabled %}People with an approved email address{% else %}Everyone, because sign-in is off on this copy{% endif %}</dd></dl>
+                <a class="btn landing-secondary" href="#pipeline-intro">See how it works</a>
+            </article>
+        </div>
+    </section>
+
     <section class="landing-section" aria-labelledby="tasks-title">
-        <h2 id="tasks-title">Four jobs it can do</h2>
+        <h2 id="tasks-title">What you can do in the workspace</h2>
         <div class="tasks">
             <article class="task">
                 <div><h3>Analyze text</h3><p>Write an instruction in plain language and apply it to every row: translate, summarize, or pull out themes. You can also ask questions about the whole file in a chat.</p></div>
@@ -57,7 +75,7 @@
     <section class="landing-section" id="pipeline-intro" aria-labelledby="pipeline-title">
         <div class="pipeline-intro">
             <div>
-                <h2 id="pipeline-title">Pipeline Studio, for feedback that keeps coming</h2>
+                <h2 id="pipeline-title">What Pipeline Studio does</h2>
                 <p>One comment can thank a volunteer and warn that a road is unsafe. A single label would miss half of it. Pipeline Studio runs the same steps on every new file:</p>
                 <ol>
                     <li><strong>Separate</strong> each message, keeping the ID of the original row</li>
