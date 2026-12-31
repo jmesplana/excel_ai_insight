@@ -57,8 +57,8 @@ examples/*.xlsx
 examples/*.xls
 examples/*.csv
 
-# Generated measurement output (figures are quoted in FRAMEWORK2_CODING.md)
-framework2_overlap.json
+# Generated measurement output (figures are quoted in docs/FRAMEWORK2_CODING.md)
+config/framework2/framework2_overlap.json
 
 # Optional local Laya service environment
 .venv-laya/
@@ -68,10 +68,10 @@ framework2_overlap.json
 .env.local
 
 # Development-only files, kept locally but not needed to run the app
-/JEV_REVIEW.md
+/docs/JEV_REVIEW.md
 /examples/ebola-feedback-coding.config.json
 /examples/ebola-feedback-coding.jev-request.json
-/jev_config/
+/config/jev/
 /scripts/build_ebola_excerpt_config.py
 /scripts/build_ebola_typed_config.py
 /scripts/check_jev_regressions.py

@@ -14,8 +14,8 @@ structure, what that costs, and what the codes actually are.
 | | |
 | --- | --- |
 | Source sheet | `examples/sample_framework_bvd.xlsx`, tab `framework`, table `FrameWork2` (`A2:BQ34`) |
-| Parsed tree | `framework2_taxonomy.json` — rebuild: `python scripts/build_framework2_taxonomy.py` |
-| Topic grid | `framework2_topic_grid.json` — rebuild: `python scripts/build_framework2_topic_grid.py` |
+| Parsed tree | `config/framework2/framework2_taxonomy.json` — rebuild: `python scripts/build_framework2_taxonomy.py` |
+| Topic grid | `config/framework2/framework2_topic_grid.json` — rebuild: `python scripts/build_framework2_topic_grid.py` |
 | Jev config | `examples/ebola-framework2.jev-config.json` — rebuild: `python scripts/build_framework2_jev_config.py` |
 | Overlap figures | `python scripts/build_framework2_overlap.py` (§3) |
 
@@ -185,7 +185,7 @@ Plus the five type-independent judgments carried over unchanged from
 `feedback_referent`.
 
 **The sous-dimension is then derived by lookup**, not asked for:
-`(Type, Topic) → Sous-dimension` via `framework2_topic_grid.json`.
+`(Type, Topic) → Sous-dimension` via `config/framework2/framework2_topic_grid.json`.
 
 ### Why this shape and not the sheet's
 
@@ -232,7 +232,7 @@ nothing prevents Jev returning Type=`Appréciations` + Topic=`Maladie`, which
 has no sous-dimension.
 
 **Mitigation:** after a run, look each (type, topic) pair up in
-`framework2_topic_grid.json`. A miss means the pair landed in a gap — flag
+`config/framework2/framework2_topic_grid.json`. A miss means the pair landed in a gap — flag
 those rows for review. That check is cheap and catches the only failure mode
 this design has.
 

@@ -8,7 +8,7 @@ import pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 MAX_CHOICE, MIN_SCORE, MAX_SCORE = 255, 2, 10
-G = json.load(open(ROOT / 'framework2_topic_grid.json', encoding='utf-8'))
+G = json.load(open(ROOT / 'config/framework2/framework2_topic_grid.json', encoding='utf-8'))
 prev = {q['outputColumnName']: q for q in json.load(
     open(ROOT / 'examples/ebola-feedback-coding.jev-config.json', encoding='utf-8'))['questions']}
 
@@ -83,7 +83,7 @@ hierarchical['questions'][1] = {
     'branches': [{'when': {'framework2_type': kind}, 'options': options} for kind, options in valid.items()],
     'review': {'minConfidence': 0.6},
 }
-taxonomy = json.load(open(ROOT / 'framework2_taxonomy.json', encoding='utf-8'))['taxonomy']
+taxonomy = json.load(open(ROOT / 'config/framework2/framework2_taxonomy.json', encoding='utf-8'))['taxonomy']
 leaf_branches = []
 lookup_table = []
 for pair, subdimension in G['grid'].items():

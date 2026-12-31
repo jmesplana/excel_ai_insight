@@ -472,7 +472,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - Powered by [OpenAI GPT-4o-mini](https://openai.com/)
 - Medical coding via the [WHO ICD-11 API](https://icd.who.int/icdapi) — ICD-11 © World Health Organization (CC BY-ND 3.0 IGO)
 - UI components from [Bootstrap 5](https://getbootstrap.com/)
-- Design system follows [Aidstack Brand Guidelines](aidstack-brand-guide.md)
+- Design system follows [Aidstack Brand Guidelines](docs/aidstack-brand-guide.md)
 
 ## 📧 Support
 
@@ -581,14 +581,14 @@ attribute values must use `escapeHtml` or DOM `textContent`.
 
 Jev results now include a whole-dataset statistical report, an optional OpenAI/Azure written report, decision probabilities, review queues and audited Excel exports. JSON configuration controls the codebook, dependency branches, lookups, composite scores, thresholds and report breakdowns. Browser checkpoints support restoring runs and retrying failed decisions.
 
-See [the configuration guide](JEV_CONFIGURATION.md) and [generic import example](examples/configurable-workflow.jev-config.json). Existing v1 configurations remain supported. For the included Ebola taxonomy, the optional [hierarchical example](examples/ebola-framework2-hierarchical.jev-config.json) adds leaf codes and a validated sous-dimension lookup.
+See [the configuration guide](docs/JEV_CONFIGURATION.md) and [generic import example](examples/configurable-workflow.jev-config.json). Existing v1 configurations remain supported. For the included Ebola taxonomy, the optional [hierarchical example](examples/ebola-framework2-hierarchical.jev-config.json) adds leaf codes and a validated sous-dimension lookup.
 
 ## Local providers and independent settings
 
 Use Laya for local classification and Ollama for local text generation alongside
-Jev, OpenAI and Azure. See [local setup and offline use](LOCAL_INFERENCE.md).
+Jev, OpenAI and Azure. See [local setup and offline use](docs/LOCAL_INFERENCE.md).
 Provider keys are saved independently in the redesigned Settings dialog.
 
 ### Pipeline Studio
 
-Open **Pipeline Studio** from the navigation to build reusable spreadsheet intake workflows: map columns, extract paired messages into rows, translate/classify with per-step providers, validate outputs, review/correct failures and append accepted rows to an Excel master with permanent source references. Import/export workflow configurations, append existing analysis or Choice codebooks, and resume saved runs. Ready-made workflows live in [`presets/`](presets): every workflow file there appears in the preset list. See [the pipeline guide](PIPELINE.md) and [the DRC Ebola framework preset](presets/drc-ebola-framework.pipeline.json).
+Open **Pipeline Studio** from the navigation to build reusable spreadsheet intake workflows: map columns, extract paired messages into rows, translate/classify with per-step providers, validate outputs, review/correct failures and append accepted rows to an Excel master with permanent source references. Import/export workflow configurations, append existing analysis or Choice codebooks, and resume saved runs. Ready-made workflows live in [`presets/`](presets): every workflow file there appears in the preset list. See [the pipeline guide](docs/PIPELINE.md) and [the DRC Ebola framework preset](presets/drc-ebola-framework.pipeline.json).

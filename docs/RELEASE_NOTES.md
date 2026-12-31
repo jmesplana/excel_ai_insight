@@ -136,7 +136,7 @@ pip install -r requirements.txt
 python app.py
 ```
 
-For fresh installation, see the [README.md](README.md)
+For fresh installation, see the [README.md](../README.md)
 
 ---
 

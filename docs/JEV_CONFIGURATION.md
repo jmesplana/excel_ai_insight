@@ -1,6 +1,6 @@
 # Configuring Jev classification and dataset reports
 
-Import JSON on **Jev Classification → Configure Analysis → Import Configuration**. Start with [the complete example](examples/configurable-workflow.jev-config.json). Change `sourceColumns` and `report.evidenceColumns` to your spreadsheet's headers, and replace the example questions and labels with your own codebook. There are no dataset-specific column names, categories, framework tables or report topics in the workflow engine.
+Import JSON on **Jev Classification → Configure Analysis → Import Configuration**. Start with [the complete example](../examples/configurable-workflow.jev-config.json). Change `sourceColumns` and `report.evidenceColumns` to your spreadsheet's headers, and replace the example questions and labels with your own codebook. There are no dataset-specific column names, categories, framework tables or report topics in the workflow engine.
 
 Existing version 1 configurations remain importable. Export writes version 2. Advanced settings remain visible in the question's **Question rules (JSON)** editor and the **Workflow and report settings (JSON)** editor. They survive import, UI edits, and export. Unsupported version 2 field names are rejected rather than silently treated as working features.
 

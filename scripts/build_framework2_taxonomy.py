@@ -88,7 +88,7 @@ report['counts'] = {'types': len(taxonomy),
                     'sous_dimensions': sum(len(s) for s in taxonomy.values()),
                     'codes': len(leaves), 'unique_codes': len(set(leaves))}
 
-with open(ROOT / 'framework2_taxonomy.json', 'w', encoding='utf-8') as f:
+with open(ROOT / 'config/framework2/framework2_taxonomy.json', 'w', encoding='utf-8') as f:
     json.dump({'framework': 'Framework 2', 'disease': 'Ebola',
                'source': str(XLSX.relative_to(ROOT)), 'taxonomy': taxonomy, 'report': report},
               f, ensure_ascii=False, indent=2)
