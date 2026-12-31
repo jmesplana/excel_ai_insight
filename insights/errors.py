@@ -1,6 +1,6 @@
 """Public error messages never include provider responses or credentials."""
-from llm_provider import LLMConfigError
-from jev_provider import JevConfigError, JevError
+from providers.llm_provider import LLMConfigError
+from providers.jev_provider import JevConfigError, JevError
 from openai import AuthenticationError, RateLimitError, APIConnectionError
 
 

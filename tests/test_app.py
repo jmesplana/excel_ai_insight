@@ -4,7 +4,7 @@ from unittest.mock import patch, MagicMock
 from app import create_app
 from insights import icd, analysis, jev
 from insights.errors import AnalysisOutputError, public_error
-import jev_provider
+from providers import jev_provider
 
 class AppTests(unittest.TestCase):
     def setUp(self):

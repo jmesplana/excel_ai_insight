@@ -7,7 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 from flask import Blueprint, request, jsonify
 
-from jev_provider import JevConfigError, JevError, ask, resolve_config
+from providers.jev_provider import JevConfigError, JevError, ask, resolve_config
 from .errors import public_error
 
 logger = logging.getLogger(__name__)
@@ -19,7 +19,7 @@ MAX_ROWS_PER_BATCH = 100
 
 def classify(state, questions, *, config, **kwargs):
     if config.get('provider') == 'laya':
-        from laya_provider import ask as ask_laya
+        from providers.laya_provider import ask as ask_laya
         return ask_laya(state, questions, config=config, **kwargs)
     return ask(state, questions, provider=config.get('provider', 'jev'), api_key=config['api_key'], model=config['model'], **kwargs)
 
@@ -53,7 +53,7 @@ def validate_jev_config():
         data = request.get_json() or {}
         validate_workflow(data.get('configs'), data.get('derived'))
         if data.get('classificationProvider') == 'laya':
-            from laya_provider import validate_configs
+            from providers.laya_provider import validate_configs
             validate_configs(data.get('configs'))
         return jsonify(ok=True)
     except (JevConfigError, TypeError, AttributeError) as e:
@@ -77,7 +77,7 @@ def analyze_batch_jev():
             raise JevConfigError('Row indices must be unique.')
         config = resolve_config(data)
         if config.get('provider') == 'laya':
-            from laya_provider import validate_configs
+            from providers.laya_provider import validate_configs
             validate_configs(configs)
         execution = data.get('execution', {})
         limits = {'workers': (4, 1, 8), 'requestsPerMinute': (600, 1, 1200),

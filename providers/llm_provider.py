@@ -86,7 +86,7 @@ def resolve_config(data=None):
         )
 
     if provider == 'ollama':
-        from local_services import local_url
+        from providers.local_services import local_url
         endpoint = local_url(data.get('ollamaEndpoint') or os.environ.get('OLLAMA_BASE_URL')
                              or 'http://127.0.0.1:11434', LLMConfigError)
         model = _clean(data.get('ollamaModel')) or _clean(os.environ.get('OLLAMA_MODEL'))

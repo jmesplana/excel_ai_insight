@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 from flask import Blueprint, jsonify, render_template, request, send_file, abort
 from openai import AuthenticationError, BadRequestError, RateLimitError
-from llm_provider import get_client_and_model
+from providers.llm_provider import get_client_and_model
 from .errors import AnalysisOutputError
 from .pipeline_errors import provider_failure
 
@@ -74,7 +74,7 @@ def validate_node(node):
                     seen.add(match)
             require(bool(fields[0].get('options') or node.get('sourceBranches') or node.get('branches')), 'Classification needs allowed values or branches.')
             if node['provider'] in TYPED_PROVIDERS:
-                from jev_provider import build_question
+                from providers.jev_provider import build_question
                 choices = [fields[0].get('options', [])] + [b['options'] for key in ('sourceBranches', 'branches') for b in node.get(key, [])]
                 for options in choices:
                     if not options:
@@ -329,7 +329,7 @@ def execute_step(node, full_record, credentials, context='', note=''):
             if key in full_record:
                 record[key] = full_record[key]
     if node['provider'] in TYPED_PROVIDERS:
-        from jev_provider import resolve_config
+        from providers.jev_provider import resolve_config
         from .jev import classify
         from .jev_workflow import evaluate_row
         field = resolved_fields(node, record)[0]

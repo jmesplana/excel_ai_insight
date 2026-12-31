@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 
 from app import create_app
 from insights.jev_workflow import evaluate_row, validate_workflow
-from jev_provider import JevConfigError
+from providers.jev_provider import JevConfigError
 
 
 def answer(question):

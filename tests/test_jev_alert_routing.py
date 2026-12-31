@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import Mock
 
 from insights.jev_workflow import evaluate_row, validate_workflow
-from jev_provider import build_question
+from providers.jev_provider import build_question
 
 
 class AlertRoutingTests(unittest.TestCase):

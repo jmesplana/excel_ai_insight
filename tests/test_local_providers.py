@@ -3,10 +3,10 @@ import unittest
 from unittest.mock import patch, MagicMock
 
 from app import create_app
-from llm_provider import resolve_config, build_client, LLMConfigError
-from jev_provider import resolve_config as classifier_config, JevConfigError
-from local_services import local_url
-from laya_provider import validate_configs
+from providers.llm_provider import resolve_config, build_client, LLMConfigError
+from providers.jev_provider import resolve_config as classifier_config, JevConfigError
+from providers.local_services import local_url
+from providers.laya_provider import validate_configs
 
 
 class LocalProviderTests(unittest.TestCase):
@@ -22,7 +22,7 @@ class LocalProviderTests(unittest.TestCase):
             config = resolve_config({'provider': 'ollama', 'apiKey': 'azure-secret', 'ollamaModel': 'gemma3:1b'})
         self.assertEqual(config['api_key'], 'ollama')
         self.assertEqual(config['model'], 'gemma3:1b')
-        with patch('llm_provider.OpenAI') as sdk:
+        with patch('providers.llm_provider.OpenAI') as sdk:
             build_client(config)
             self.assertEqual(sdk.call_args.kwargs['base_url'], 'http://127.0.0.1:11434/v1')
             self.assertEqual(sdk.call_args.kwargs['api_key'], 'ollama')
@@ -50,7 +50,7 @@ class LocalProviderTests(unittest.TestCase):
         response = MagicMock(status_code=200)
         response.json.return_value = {'answers': {'q0': {'type': 'choice', 'choice': 'a',
             'confidence': .9, 'probabilities': {'a': .95, 'b': .05}}}, 'usage': {'input_tokens': 20}}
-        with patch('laya_provider.requests.Session') as session, patch('insights.jev.ask') as cloud:
+        with patch('providers.laya_provider.requests.Session') as session, patch('insights.jev.ask') as cloud:
             post = session.return_value.__enter__.return_value.post
             post.return_value = response
             result = self.client.post('/analyze_batch_jev', json={
@@ -68,7 +68,7 @@ class LocalProviderTests(unittest.TestCase):
 
     def test_laya_failure_does_not_fall_back_to_cloud(self):
         import requests
-        with patch('laya_provider.requests.Session') as session, patch('insights.jev.ask') as cloud:
+        with patch('providers.laya_provider.requests.Session') as session, patch('insights.jev.ask') as cloud:
             session.return_value.__enter__.return_value.post.side_effect = requests.ConnectionError('private secret')
             response = self.client.post('/test_jev_connection', json={'classificationProvider': 'laya'})
             self.assertEqual(response.status_code, 400)

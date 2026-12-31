@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import Mock, patch
-from jev_provider import build_question, decode_answer, JevError, JevConfigError, ask
+from providers.jev_provider import build_question, decode_answer, JevError, JevConfigError, ask
 from insights.jev_workflow import validate_workflow, evaluate_row
 from app import create_app
 
@@ -233,7 +233,7 @@ class WorkflowTests(unittest.TestCase):
         ok.json.return_value = {'model': 'pinned', 'answers': {'q': {'type': 'noul', 'noul': 1}}, 'usage': {'input_tokens': 42}}
         session = Mock()
         session.post.side_effect = [busy, ok]
-        with patch('jev_provider.time.sleep') as sleep, patch('jev_provider._next_request', 0):
+        with patch('providers.jev_provider.time.sleep') as sleep, patch('providers.jev_provider._next_request', 0):
             response = ask('state', {'q': {'type': 'noul', 'instructions': 'True?'}}, api_key='secret', session=session, details=True)
         self.assertEqual(session.post.call_count, 2)
         self.assertEqual(response['usage']['input_tokens'], 42)

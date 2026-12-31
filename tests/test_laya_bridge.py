@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from local_laya_bridge import create_bridge, allowed_origins
+from providers.local_laya_bridge import create_bridge, allowed_origins
 
 ORIGIN = 'https://aidstack-test.vercel.app'
 
@@ -19,14 +19,14 @@ class BridgeTests(unittest.TestCase):
 
     def test_untrusted_origins_cannot_trigger_work(self):
         for origin in ['https://evil.example', 'https://aidstack-test.vercel.app.evil.example', 'null', None]:
-            with self.subTest(origin=origin), patch('laya_provider.ask') as ask:
+            with self.subTest(origin=origin), patch('providers.laya_provider.ask') as ask:
                 response = self.client.post('/test_jev_connection', json={}, headers={'Origin':origin} if origin else {})
                 self.assertEqual(response.status_code, 403)
                 self.assertNotIn('Access-Control-Allow-Origin', response.headers)
                 ask.assert_not_called()
 
     def test_connector_forces_local_laya_even_if_browser_requests_cloud(self):
-        with patch('laya_provider.ask', return_value={}) as ask, patch('insights.jev.ask') as cloud:
+        with patch('providers.laya_provider.ask', return_value={}) as ask, patch('insights.jev.ask') as cloud:
             response = self.client.post('/test_jev_connection', headers={'Origin':ORIGIN}, json={
                 'classificationProvider':'jev', 'layaEndpoint':'https://evil.example', 'jevApiKey':'secret'})
             self.assertEqual(response.status_code, 200)

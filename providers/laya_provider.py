@@ -1,6 +1,6 @@
 """Optional local Laya HTTP integration. No cloud fallback or model downloads here."""
 import requests
-from jev_provider import JevError, JevConfigError
+from providers.jev_provider import JevError, JevConfigError
 
 
 def validate_configs(configs):

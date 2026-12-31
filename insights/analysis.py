@@ -1,7 +1,7 @@
 """Analysis routes and domain operations."""
 import logging
 from flask import Blueprint, request, jsonify
-from llm_provider import (DEFAULT_OPENAI_MODEL, build_client as build_client_for,
+from providers.llm_provider import (DEFAULT_OPENAI_MODEL, build_client as build_client_for,
     LLMConfigError, get_client_and_model, provider_label, resolve_config)
 from openai import OpenAI, AuthenticationError, APIError, APIConnectionError, RateLimitError
 from .errors import public_error, AnalysisOutputError
@@ -54,7 +54,7 @@ def test_connection():
 def ollama_models():
     import os
     import requests
-    from local_services import local_url
+    from providers.local_services import local_url
     try:
         data = request.get_json() or {}
         endpoint = local_url(data.get('ollamaEndpoint') or os.environ.get('OLLAMA_BASE_URL')

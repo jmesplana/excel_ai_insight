@@ -4,7 +4,7 @@ import logging
 import time
 
 logger = logging.getLogger(__name__)
-from jev_provider import JevConfigError, build_question, decode_answer
+from providers.jev_provider import JevConfigError, build_question, decode_answer
 
 
 def finite(value):
@@ -219,7 +219,7 @@ def evaluate_row(state, configs, derived, call, previous=None):
             name = config['outputColumnName']
             try:
                 if error:
-                    from jev_provider import JevError
+                    from providers.jev_provider import JevError
                     raise JevError(error)
                 records[name] = make_record(answers.get(key), decoders[key], config)
                 inherit_dependency_review(records[name], config, records)

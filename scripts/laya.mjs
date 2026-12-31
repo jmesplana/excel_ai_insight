@@ -44,7 +44,7 @@ if (process.argv.includes('--setup')) {
             LAYA_HOST:'127.0.0.1', LAYA_PORT:modelPort,
             LAYA_MODELS:process.env.LAYA_MODELS || 'multilingual', LAYA_PRELOAD:'1',
             ...(process.argv.includes('--offline') ? {HF_HUB_OFFLINE:'1', TRANSFORMERS_OFFLINE:'1'} : {})}}),
-        spawn(appPython, ['local_laya_bridge.py'], {cwd:root, stdio:'inherit', env:{...process.env,
+        spawn(appPython, ['-m', 'providers.local_laya_bridge'], {cwd:root, stdio:'inherit', env:{...process.env,
             LAYA_BASE_URL:`http://127.0.0.1:${modelPort}`, LAYA_ALLOWED_ORIGINS:origins}})
     ];
     let stopping = false;

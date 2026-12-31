@@ -4,7 +4,7 @@ from unittest.mock import Mock
 
 from insights.jev_excerpt import excerpt_candidates
 from insights.jev_workflow import evaluate_row, validate_workflow
-from jev_provider import JevConfigError, JevError
+from providers.jev_provider import JevConfigError, JevError
 
 
 SPEC = {'column': 'Feedback', 'separators': [';', '?', '!', '\n', '.'],

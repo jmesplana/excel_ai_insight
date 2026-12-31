@@ -23,7 +23,7 @@ def completion(value, finish='stop'):
 
 class PipelineTests(unittest.TestCase):
     def test_decision_step_uses_azure_key_and_previous_path(self):
-        from jev_provider import DECISION_URL
+        from providers.jev_provider import DECISION_URL
         with self.client.get('/api/pipeline/presets/drc-ebola-framework') as template:
             workflow = template.get_json()
         self.assertTrue(all(n['provider'] == 'decision' for n in workflow['nodes'] if n['type'] == 'classify'))
@@ -43,7 +43,7 @@ class PipelineTests(unittest.TestCase):
                 'type': 'choice', 'choice': 'positive', 'confidence': .12,
                 'probabilities': {key: .28 if key == 'positive' else .18 for key in choices}}}}
             return response
-        with patch.dict(os.environ, {'AZURE_OPENAI_API_KEY': 'azure-test'}), patch('jev_provider.requests.post', side_effect=answer):
+        with patch.dict(os.environ, {'AZURE_OPENAI_API_KEY': 'azure-test'}), patch('providers.jev_provider.requests.post', side_effect=answer):
             result = self.client.post('/api/pipeline/step', json={
                 'node': node, 'record': record, 'context': workflow['context'],
                 'credentials': {'jevApiKey': 'wrong-provider', 'azureEndpoint': 'https://untrusted.invalid'}

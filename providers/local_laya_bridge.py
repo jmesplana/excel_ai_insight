@@ -2,7 +2,7 @@
 import os
 from urllib.parse import urlsplit
 from flask import Flask, request, jsonify
-from local_services import local_url
+from providers.local_services import local_url
 
 DEFAULT_ORIGINS = ('http://127.0.0.1:8080', 'http://localhost:8080')
 

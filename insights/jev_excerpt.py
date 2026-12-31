@@ -1,7 +1,7 @@
 """Extractive context selection: candidates are exact spans, never generated text."""
 import re
 
-from jev_provider import JevConfigError, MAX_CHOICE_OPTIONS, build_question
+from providers.jev_provider import JevConfigError, MAX_CHOICE_OPTIONS, build_question
 
 
 def validate_excerpt(config):

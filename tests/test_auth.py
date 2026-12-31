@@ -117,7 +117,7 @@ class ServerCredentialTest(unittest.TestCase):
         self.app = create_app()
 
     def resolve(self, data, email=None):
-        from llm_provider import resolve_config
+        from providers.llm_provider import resolve_config
         with self.app.test_request_context('/'):
             if email:
                 from flask import session
@@ -125,8 +125,8 @@ class ServerCredentialTest(unittest.TestCase):
             return resolve_config(data)
 
     def test_signed_out_visitors_get_no_server_keys(self):
-        from llm_provider import LLMConfigError
-        from jev_provider import JevConfigError, resolve_config as jev_config
+        from providers.llm_provider import LLMConfigError
+        from providers.jev_provider import JevConfigError, resolve_config as jev_config
         for data in ({'provider': 'azure'}, {'provider': 'openai'}):
             with self.assertRaises(LLMConfigError):
                 self.resolve(data)
@@ -147,7 +147,7 @@ class ServerCredentialTest(unittest.TestCase):
         self.assertEqual((config['api_key'], config['endpoint']), ('server-key', 'https://server.openai.azure.com'))
 
     def test_removed_user_loses_server_keys(self):
-        from llm_provider import LLMConfigError
+        from providers.llm_provider import LLMConfigError
         with self.assertRaises(LLMConfigError):
             self.resolve({'provider': 'azure'}, 'someone@gmail.com')
 

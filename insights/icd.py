@@ -1,7 +1,7 @@
 """Icd routes and domain operations."""
 import logging
 from flask import Blueprint, request, jsonify
-from llm_provider import (DEFAULT_OPENAI_MODEL, build_client as build_client_for,
+from providers.llm_provider import (DEFAULT_OPENAI_MODEL, build_client as build_client_for,
     LLMConfigError, get_client_and_model, provider_label, resolve_config)
 from openai import OpenAI, AuthenticationError, APIError, APIConnectionError
 from .errors import public_error
@@ -290,7 +290,7 @@ def _icd_llm(llm_cfg):
     try:
         if isinstance(llm_cfg, str):
             return OpenAI(api_key=llm_cfg), ICD_LLM_MODEL
-        from llm_provider import build_client
+        from providers.llm_provider import build_client
         return build_client(llm_cfg), llm_cfg.get("model") or ICD_LLM_MODEL
     except Exception:
         return None, None

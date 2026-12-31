@@ -491,6 +491,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - `insights/chat.py`: dataset statistics and streaming chat.
 - `insights/icd.py`: WHO lookups, mapping, and per-field provenance.
 - `insights/errors.py`: safe public error messages.
+- `providers/`: OpenAI/Azure/Ollama, Jev and Laya clients, plus the local Laya connector.
 - `static/js/app.js`: workflow orchestration and event wiring.
 - `static/js/results.js`: results tables and chat controls, initialized with explicit dependencies.
 - `static/js/provider-settings.js`: provider configuration and form visibility.

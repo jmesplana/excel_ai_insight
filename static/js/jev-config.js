@@ -9,7 +9,7 @@ export const JEV_CONFIG_VERSION = 2;
 export const QUESTION_TYPES = ['choice', 'score', 'noul'];
 export const DEFAULT_QUESTION_TYPE = 'choice';
 
-// Mirrors the API limits enforced in jev_provider.py, so a configuration is
+// Mirrors the API limits enforced in providers/jev_provider.py, so a configuration is
 // rejected in the browser with a precise message instead of at the API.
 export const MAX_CHOICE_OPTIONS = 255;
 export const MIN_SCORE_LEVELS = 2;

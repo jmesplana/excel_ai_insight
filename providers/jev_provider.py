@@ -90,7 +90,7 @@ def resolve_config(data=None):
     Raises:
         JevConfigError: if no API key is available.
     """
-    from llm_provider import server_value
+    from providers.llm_provider import server_value
     data = data or {}
 
     provider = data.get('classificationProvider') or os.environ.get('CLASSIFICATION_PROVIDER', 'jev')
@@ -103,7 +103,7 @@ def resolve_config(data=None):
     if provider not in ('jev', 'laya'):
         raise JevConfigError('Choose Jev, Decision-1.1 or Laya for classification.')
     if provider == 'laya':
-        from local_services import local_url
+        from providers.local_services import local_url
         endpoint = local_url(data.get('layaEndpoint') or os.environ.get('LAYA_BASE_URL')
                              or 'http://127.0.0.1:8000', JevConfigError)
         model = _clean(data.get('layaModel')) or os.environ.get('LAYA_MODEL', 'multilingual')

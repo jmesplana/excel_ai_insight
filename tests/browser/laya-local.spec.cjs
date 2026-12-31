@@ -23,7 +23,7 @@ test('hosted page connects directly to local Laya with CORS, retries and export'
   const reservation=http.createServer();await new Promise(resolve=>reservation.listen(0,'127.0.0.1',resolve));
   const port=reservation.address().port;await new Promise(resolve=>reservation.close(resolve));
   const connector=`http://127.0.0.1:${port}`;
-  const bridge=spawn('venv/bin/python',['local_laya_bridge.py'],{env:{...process.env,LAYA_ALLOWED_ORIGINS:origin,LAYA_BRIDGE_PORT:String(port),LAYA_BASE_URL:`http://127.0.0.1:${model.address().port}`},stdio:'ignore'});
+  const bridge=spawn('venv/bin/python',['-m', 'providers.local_laya_bridge'],{env:{...process.env,LAYA_ALLOWED_ORIGINS:origin,LAYA_BRIDGE_PORT:String(port),LAYA_BASE_URL:`http://127.0.0.1:${model.address().port}`},stdio:'ignore'});
   try {
     await expect.poll(async()=>{try{return (await request.get(connector+'/health')).status();}catch{return 0;}}).toBe(200);
     await context.grantPermissions(['local-network-access'],{origin});

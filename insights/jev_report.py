@@ -1,7 +1,7 @@
 """Narrative synthesis over exact browser-computed aggregate evidence."""
 import json
 from flask import Blueprint, request, jsonify, Response, stream_with_context
-from llm_provider import get_client_and_model
+from providers.llm_provider import get_client_and_model
 from .errors import public_error
 
 bp = Blueprint('jev_report', __name__)
