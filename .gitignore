@@ -66,3 +66,18 @@ framework2_overlap.json
 # Local websites allowed to access the Laya connector
 .laya-origins.json
 .env.local
+
+# Development-only files, kept locally but not needed to run the app
+/JEV_REVIEW.md
+/examples/ebola-feedback-coding.config.json
+/examples/ebola-feedback-coding.jev-request.json
+/jev_config/
+/scripts/build_ebola_excerpt_config.py
+/scripts/build_ebola_typed_config.py
+/scripts/check_jev_regressions.py
+/scripts/inspect_jev_workload.py
+/scripts/refine_ebola_typed_config.py
+/static/static_images.md
+
+# Test caches
+.pytest_cache/
