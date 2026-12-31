@@ -1,54 +1,105 @@
 <section id="landing-page" aria-label="Aidstack Insights overview">
-    <div class="insights-hero">
-        <div class="hero-copy">
-            <p class="landing-eyebrow"><span></span> Built for people working for impact</p>
-            <h1>From field data.<br>To <em>clearer decisions.</em></h1>
-            <p class="hero-description">Give every row a little more meaning.</p>
-            <p class="hero-detail">Turn community feedback, survey responses, and health data into information you can work with. Analyze, classify, translate medical terms, or clean your spreadsheets in one workspace.</p>
+    <div class="intro">
+        <h1>Turn thousands of community comments into coded, reviewable data.</h1>
+        <div class="intro-body">
+            <p>Aidstack Insights is a free, open-source web tool for humanitarian and health teams. Upload an Excel or CSV file, say what you need, and it adds the answers as new columns beside your original data.</p>
             <div class="landing-actions">
-                <button class="btn landing-primary" id="get-started-btn">Open workspace <i class="bi bi-arrow-up-right" aria-hidden="true"></i></button>
-                <a class="landing-text-link" href="#landing-workflows">See what you can do <i class="bi bi-arrow-down" aria-hidden="true"></i></a>
+                <button type="button" class="btn landing-primary" id="try-sample-btn">Try it with sample data</button>
+                <button type="button" class="btn landing-secondary" id="get-started-btn">Open workspace</button>
             </div>
-            <p class="hero-note">Excel &amp; CSV <span> / </span> Your categories <span> / </span> Your choice of provider</p>
+            <p class="landing-small">No sign-up for the workspace. AI tasks need an API key, unless your organization provides one.</p>
         </div>
-        <figure class="data-scene" aria-label="Illustrative example of community feedback classified into categories">
-            <div class="scene-orbit" aria-hidden="true"></div>
-            <div class="scene-orbit orbit-two" aria-hidden="true"></div>
-            <div class="scene-label"><span class="status-dot"></span> A little structure. A clearer picture.</div>
-            <div class="sheet-stack">
-                <div class="sheet-back" aria-hidden="true"></div>
-                <div class="example-sheet">
-                    <div class="sheet-toolbar"><span><i class="bi bi-file-earmark-spreadsheet" aria-hidden="true"></i> community_feedback.csv</span><span class="sheet-dots" aria-hidden="true">•••</span></div>
-                    <div class="sheet-context"><span>CLASSIFICATION</span><span>Source → structured output</span></div>
-                    <table class="example-table"><caption class="visually-hidden">Illustrative feedback and category outputs</caption><thead><tr><th scope="col">Community feedback</th><th scope="col">Category</th></tr></thead><tbody>
-                        <tr><td>“The water point is too far away.”</td><td><span class="category-pill water">Water access</span></td></tr>
-                        <tr><td>“We need more information about the clinic.”</td><td><span class="category-pill health">Health services</span></td></tr>
-                        <tr><td>“When is the next food distribution?”</td><td><span class="category-pill food">Food assistance</span></td></tr>
-                    </tbody></table>
-                    <div class="sheet-footer"><span><i class="bi bi-list-check" aria-hidden="true"></i> Categories you define</span><span>01 — 03</span></div>
-                </div>
-                <div class="review-card"><span class="review-icon"><i class="bi bi-check2" aria-hidden="true"></i></span><div><strong>Ready for your review</strong><span>Source text stays alongside results</span></div><i class="bi bi-arrow-down-right" aria-hidden="true"></i></div>
-            </div>
-            <figcaption>Illustrative example · Review outputs before using them</figcaption>
-        </figure>
     </div>
 
-    <div class="capability-strip" aria-label="Product capabilities"><span>YOUR SPREADSHEET. MORE POSSIBILITIES.</span><span><i class="bi bi-columns-gap" aria-hidden="true"></i> Analyze</span><span><i class="bi bi-tags" aria-hidden="true"></i> Classify</span><span><i class="bi bi-translate" aria-hidden="true"></i> Medical translation</span><span><i class="bi bi-scissors" aria-hidden="true"></i> Clean</span></div>
+    <section class="sample" id="sample" aria-labelledby="sample-title">
+        <div class="sample-bar">
+            <h2 id="sample-title">community_feedback.csv</h2>
+            <p id="sample-status" role="status">4 coded, 1 to check</p>
+            <button type="button" class="btn landing-secondary landing-compact" id="download-sample-btn">Download result</button>
+        </div>
+        <table class="sample-table">
+            <caption class="visually-hidden">Sample community comments with an added English translation, category and confidence</caption>
+            <thead><tr><th scope="col">Comment</th><th scope="col">English <span class="added">added</span></th><th scope="col">Category <span class="added">added</span></th><th scope="col">Confidence <span class="added">added</span></th></tr></thead>
+            <tbody>
+                <tr><td data-label="Comment" lang="fr">Le point d’eau est trop loin de chez nous.</td><td data-label="English"><span class="answer">The water point is too far from our home.</span></td><td data-label="Category"><span class="answer">Water access</span></td><td data-label="Confidence"><span class="answer">0.97</span></td></tr>
+                <tr><td data-label="Comment" lang="sw">Kituo cha afya hakina dawa za kutosha.</td><td data-label="English"><span class="answer">The health centre does not have enough medicine.</span></td><td data-label="Category"><span class="answer">Health services</span></td><td data-label="Confidence"><span class="answer">0.95</span></td></tr>
+                <tr class="to-check"><td data-label="Comment" lang="fr">Quand aura lieu la prochaine distribution ?</td><td data-label="English"><span class="answer">When is the next distribution?</span></td><td data-label="Category"><span class="answer">Food assistance</span></td><td data-label="Confidence"><span class="answer">0.48 <strong class="check-flag">Check this one</strong></span></td></tr>
+                <tr><td data-label="Comment" lang="fr">Les latrines de l’école sont cassées.</td><td data-label="English"><span class="answer">The school latrines are broken.</span></td><td data-label="Category"><span class="answer">Sanitation</span></td><td data-label="Confidence"><span class="answer">0.96</span></td></tr>
+                <tr><td data-label="Comment" lang="sw">Asante kwa kutujulisha kuhusu chanjo.</td><td data-label="English"><span class="answer">Thank you for informing us about the vaccine.</span></td><td data-label="Category"><span class="answer">Health information</span></td><td data-label="Confidence"><span class="answer">0.91</span></td></tr>
+            </tbody>
+        </table>
+        <p class="sample-note"><strong>Why check row 3?</strong> The comment never says what is being distributed: food, blankets or something else. A low score shows you where to look first.</p>
+        <p class="landing-small">Made-up comments with prepared answers. This sample calls no AI and uploads nothing. It combines results from two tasks, AI Analysis and Classification.</p>
+    </section>
 
-    <section class="landing-section" id="landing-workflows" aria-labelledby="capabilities-title">
-        <div class="section-heading"><div><p class="landing-eyebrow">01 / Find your workflow</p><h2 id="capabilities-title">Different tasks.<br>One familiar starting point.</h2></div><p>Start with the spreadsheet you have.<br>Choose the kind of help you need.</p></div>
-        <div class="landing-feature-grid">
-            <article class="landing-feature"><div class="feature-top"><i class="bi bi-stars" aria-hidden="true"></i><span>01 / ANALYZE</span></div><h3>Make sense of the text.</h3><p>Extract themes, translate responses, and apply your own instructions across columns. Explore your dataset through chat.</p><span class="feature-caption">Your instructions, applied row by row</span></article>
-            <article class="landing-feature featured"><div class="feature-top"><i class="bi bi-tags" aria-hidden="true"></i><span>02 / CLASSIFY</span></div><h3>Your categories.<br> Consistent outputs.</h3><p>Code feedback against labels you define with Jev or Laya. Use confidence information to help prioritize review.</p><span class="feature-caption">Reusable configurations · Defined output options</span></article>
-            <article class="landing-feature"><div class="feature-top"><i class="bi bi-translate" aria-hidden="true"></i><span>03 / MEDICAL TRANSLATION</span></div><h3>Connect medical terms.</h3><p>Map and translate medical terms with the WHO ICD-11 workflow. Review source references and model suggestions alongside results.</p><span class="feature-caption">ICD-11 lookup · Source provenance</span></article>
-            <article class="landing-feature"><div class="feature-top"><i class="bi bi-scissors" aria-hidden="true"></i><span>04 / CLEAN DATA</span></div><h3>Give each value its own row.</h3><p>Split cells containing multiple values into separate rows. Prepare a clearer table before analysis, or use cleaning on its own.</p><span class="feature-caption">In your browser · No AI or API key needed</span></article>
+    <section class="landing-section" aria-labelledby="tasks-title">
+        <h2 id="tasks-title">Four jobs it can do</h2>
+        <div class="tasks">
+            <article class="task">
+                <div><h3>Analyze text</h3><p>Write an instruction in plain language and apply it to every row: translate, summarize, or pull out themes. You can also ask questions about the whole file in a chat.</p></div>
+                <dl class="example"><div><dt>You ask</dt><dd>“Summarize the request in five words.”</dd></div><div><dt>You get</dt><dd>Move water point closer</dd></div></dl>
+            </article>
+            <article class="task">
+                <div><h3>Classify against your own list</h3><p>Give it your categories or codebook. Every answer comes from your list, with an optional confidence score. Save the setup and reuse it on the next file.</p></div>
+                <dl class="example"><div><dt>Your list</dt><dd>Water access, Sanitation, Health services</dd></div><div><dt>You get</dt><dd>Sanitation</dd></div></dl>
+            </article>
+            <article class="task">
+                <div><h3>Match medical terms</h3><p>Match diagnoses to ICD-11, the World Health Organization’s disease classification, with related ICD-10 codes. Rows that need review are marked.</p></div>
+                <dl class="example"><div><dt>You have</dt><dd>cholera</dd></div><div><dt>You get</dt><dd>1A00 Cholera</dd></div></dl>
+            </article>
+            <article class="task">
+                <div><h3>Clean up crowded cells</h3><p>Split cells that hold several values so each value has its own row. This needs no AI and no API key.</p></div>
+                <dl class="example"><div><dt>One cell</dt><dd>fever; cough</dd></div><div><dt>Two rows</dt><dd>fever<br>cough</dd></div></dl>
+            </article>
         </div>
     </section>
 
-    <section class="provider-section" aria-labelledby="provider-title"><div><p class="landing-eyebrow">02 / Choose how you work</p><h2 id="provider-title">Your workflow.<br>Your model setup.</h2><p>Connect a cloud provider or configure local models for the tasks that support them.</p></div><div class="provider-options"><article><span class="provider-icon"><i class="bi bi-cloud" aria-hidden="true"></i></span><div><h3>Connected to the cloud</h3><p>OpenAI or Azure for text analysis. Jev for classification. Use your credentials or your organization's server configuration.</p></div></article><article><span class="provider-icon"><i class="bi bi-pc-display" aria-hidden="true"></i></span><div><h3>Set up for local models</h3><p>Laya connects through a local connector for classification. Ollama runs on the computer hosting the app for text analysis. Both require setup.</p></div></article><a class="landing-text-link" href="/how-it-works">Understand the workflow <i class="bi bi-arrow-right" aria-hidden="true"></i></a></div></section>
+    <section class="landing-section" id="pipeline-intro" aria-labelledby="pipeline-title">
+        <div class="pipeline-intro">
+            <div>
+                <h2 id="pipeline-title">Pipeline Studio, for feedback that keeps coming</h2>
+                <p>One comment can thank a volunteer and warn that a road is unsafe. A single label would miss half of it. Pipeline Studio runs the same steps on every new file:</p>
+                <ol>
+                    <li><strong>Separate</strong> each message, keeping the ID of the original row</li>
+                    <li><strong>Translate and code</strong> it using your team’s framework</li>
+                    <li><strong>Review</strong> anything flagged, then correct it or retry</li>
+                    <li><strong>Download</strong> the finished sheet, with a record of what was done</li>
+                </ol>
+                <p>It includes ready-made workflows for community feedback in the Democratic Republic of the Congo, which you can adapt.</p>
+            </div>
+            <figure>
+                <video controls preload="none" playsinline width="1280" height="720" poster="/static/pipeline-studio-explainer-poster.jpg" aria-label="How Pipeline Studio handles one comment with two messages">
+                    <source src="/static/pipeline-studio-explainer.mp4" type="video/mp4">
+                    <track kind="captions" src="/static/pipeline-studio-explainer.en.vtt" srclang="en" label="English">
+                </video>
+                <figcaption>See how it handles one comment with two messages (1 min 28 s)</figcaption>
+            </figure>
+        </div>
+        <p class="pipeline-access"><strong>Who can use it?</strong> {% if auth_enabled %}On this website, Pipeline Studio is for people with an approved email address. Anyone can <a href="/static/pipeline-studio-manual.html">read the user manual</a>. If you have access, <a href="/pipeline">open Pipeline Studio</a>.{% else %}Sign-in is off on this copy, so you can <a href="/pipeline">open Pipeline Studio</a> now. The <a href="/static/pipeline-studio-manual.html">user manual</a> explains each step.{% endif %}</p>
+    </section>
 
-    <section class="landing-section landing-workflow" aria-labelledby="workflow-title"><div class="section-heading"><div><p class="landing-eyebrow">03 / Keep the human in the loop</p><h2 id="workflow-title">Start small. Review.<br>Then take it further.</h2></div><p>You bring the context. Use a sample to check the results before running a larger analysis.</p></div><ol class="landing-steps"><li><span>01</span><h3>Choose your task</h3><p>Select a workflow and configure a provider if your task needs one.</p></li><li><span>02</span><h3>Bring your data</h3><p>Upload an Excel or CSV file, choose columns, and define your outputs.</p></li><li><span>03</span><h3>Test &amp; review</h3><p>For AI tasks, try a sample and refine your instructions or categories.</p></li><li><span>04</span><h3>Take it with you</h3><p>Export a results table with source values and your new output columns.</p></li></ol></section>
+    <section class="landing-section" aria-labelledby="data-title">
+        <h2 id="data-title">Where does my data go?</h2>
+        <p class="section-intro">Your file is opened in your browser. What happens next depends on the task and the AI service you choose.</p>
+        <div class="data-paths">
+            <article><h3>No AI</h3><p class="path-answer">Stays in your browser</p><dl><dt>Use it for</dt><dd>Previewing files and cleaning up cells</dd><dt>You need</dt><dd>Nothing else</dd></dl></article>
+            <article><h3>Cloud AI</h3><p class="path-answer">The data you select goes through this app’s server to your AI provider</p><dl><dt>Use it for</dt><dd>Analysis with OpenAI or Azure, classification with Jev</dd><dt>You need</dt><dd>An API key. Your provider may charge you</dd></dl></article>
+            <article><h3>Local AI</h3><p class="path-answer">Goes to an AI model on the computer that runs it</p><dl><dt>Use it for</dt><dd>Classification with Laya. Analysis with Ollama, if you run the app yourself</dd><dt>You need</dt><dd>Some technical setup</dd></dl></article>
+        </div>
+        <p class="landing-small">Matching medical terms also sends the terms to the World Health Organization’s ICD service. Remove names and other personal details before using cloud AI.</p>
+    </section>
 
-    <section class="landing-closing" aria-labelledby="closing-title"><div><p class="landing-eyebrow">Less wrangling. More understanding.</p><h2 id="closing-title">Your next insight<br>starts with a spreadsheet.</h2><p>Built for humanitarian and global health work. Open source.</p></div><div class="closing-actions"><button class="btn landing-primary" id="start-analyzing-btn">Open workspace <i class="bi bi-arrow-up-right" aria-hidden="true"></i></button><a href="https://github.com/jmesplana/excel_ai_insight" target="_blank" rel="noopener noreferrer">Explore the code <i class="bi bi-github" aria-hidden="true"></i></a></div></section>
-    <p class="landing-data-note">Files are read in your browser. Clean Data stays in your browser. Cloud AI tasks send selected data through the app server to your provider; Laya uses its local connector, and Ollama runs on the app host. Medical lookups use the WHO service. Provider usage charges may apply.</p>
+    <section class="landing-section" aria-labelledby="questions-title">
+        <h2 id="questions-title">Before you start</h2>
+        <dl class="questions">
+            <div><dt>What does it cost?</dt><dd>The tool is free. If you use a cloud AI provider, you pay that provider for what you use.</dd></div>
+            <div><dt>Can I rely on the answers?</dt><dd>AI makes mistakes. Test a few rows first, adjust your instructions, then run the whole file. Your original text stays beside every answer so you can check it.</dd></div>
+            <div><dt>What do I get at the end?</dt><dd>An Excel or CSV file with your original columns and the new ones.</dd></div>
+        </dl>
+    </section>
+
+    <section class="landing-closing" aria-labelledby="closing-title">
+        <h2 id="closing-title">Ready to use your own file?</h2>
+        <div class="landing-actions"><button type="button" class="btn landing-primary" id="start-analyzing-btn">Open workspace</button><a href="/how-it-works">Read how it works</a><a href="https://github.com/jmesplana/excel_ai_insight" target="_blank" rel="noopener noreferrer">View the code on GitHub</a></div>
+    </section>
 </section>

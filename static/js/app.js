@@ -2775,7 +2775,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="modal-body">
                     <div class="row">
                         <div class="col-md-4 text-center mb-4 mb-md-0">
-                            <img src="/static/excel_ai_insight_logo.webp" alt="Aidstack Insights" class="img-fluid" style="max-height: 180px;">
+                            <img src="/static/brand/app-icon.svg" alt="Aidstack Insights" width="120" height="120">
                         </div>
                         <div class="col-md-8">
                             <h4>Turn Spreadsheets into Insights in Minutes</h4>

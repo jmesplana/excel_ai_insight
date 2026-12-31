@@ -1,0 +1,82 @@
+WEBVTT
+
+00:00.090 --> 00:04.521
+Imagine someone thanks a volunteer for yesterday’s visit, then warns
+
+00:04.521 --> 00:07.193
+that the road to their village is unsafe.
+
+00:07.423 --> 00:10.485
+Both messages are in one spreadsheet cell.
+
+00:10.715 --> 00:14.652
+The speaker moves between French, Swahili and Lingala.
+
+00:14.882 --> 00:19.097
+A volunteer who understands the thank-you but misses the warning
+
+00:19.097 --> 00:23.115
+might code the whole comment as positive, or set it aside for
+
+00:23.115 --> 00:24.235
+another reviewer.
+
+00:24.465 --> 00:28.068
+Here’s how Pipeline Studio handles that row.
+
+00:28.298 --> 00:32.731
+We choose a workflow, upload the spreadsheet, and select the column
+
+00:32.731 --> 00:34.318
+containing the feedback.
+
+00:34.548 --> 00:39.280
+We also select the original ID so we can trace each result back to
+
+00:39.280 --> 00:40.068
+its source.
+
+00:40.298 --> 00:44.280
+The workflow translates the comment, separates the thank-you from
+
+00:44.280 --> 00:46.485
+the warning, and codes each message.
+
+00:46.715 --> 00:50.657
+A reviewer can check each English rendering against the original
+
+00:50.657 --> 00:51.027
+words.
+
+00:51.257 --> 00:55.360
+If the meaning is unclear, they can add local context and retry.
+
+00:55.590 --> 00:59.908
+Once the sample looks right, we process the full file and download
+
+00:59.908 --> 01:00.693
+the results.
+
+01:00.923 --> 01:02.693
+Why does this matter?
+
+01:02.923 --> 01:07.021
+At one to two minutes to code a comment, plus one minute to verify
+
+01:07.021 --> 01:10.995
+it, twenty thousand comments take about seventeen to twenty-five
+
+01:10.995 --> 01:12.485
+full-time working weeks.
+
+01:12.715 --> 01:15.943
+By then, community sentiment may have shifted.
+
+01:16.173 --> 01:20.812
+Processing feedback as it arrives helps teams spot concerns sooner,
+
+01:20.812 --> 01:25.173
+verify a warning before responders travel, and adjust what they
+
+01:25.173 --> 01:27.527
+communicate back to the community.
