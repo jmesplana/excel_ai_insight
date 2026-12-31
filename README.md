@@ -1,7 +1,10 @@
 
 # Aidstack Insights
 <p align="center">
-  <img src="https://github.com/jmesplana/excel_ai_insight/blob/main/excel_ai_insight_logo.webp" alt="Aidstack Insights Logo" width=25%/>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="static/brand/logo-on-dark.svg">
+    <img src="static/brand/logo.svg" alt="Aidstack Insights" width="420">
+  </picture>
 </p>
 
 **Turn spreadsheets into insights in minutes.** Aidstack Insights transforms your Excel data with AI-powered analysis, sentiment detection, translations, and pattern recognition—automatically.

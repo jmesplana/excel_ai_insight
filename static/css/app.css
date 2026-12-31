@@ -314,7 +314,7 @@
         }
         
         .navbar-brand img {
-            margin-right: 8px;
+            width: auto;
             height: 30px;
         }
 
@@ -324,12 +324,12 @@
             font-weight: 700;
         }
 
-        .navbar-brand .brand-name {
-            color: var(--accent-color);  /* Orange */
+        body.dark-mode footer.text-muted {
+            color: #94A3B8 !important;
         }
 
-        body.dark-mode .navbar-brand .brand-name {
-            color: var(--accent-color);  /* Orange in dark mode too */
+        body.dark-mode footer a {
+            color: #F8FAFC;
         }
         
         /* Theme toggle */
